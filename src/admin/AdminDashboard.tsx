@@ -112,15 +112,15 @@ const AdminDashboard: FC = () => {
       {logoSrc ? (
         <img key={logoSrc} src={logoSrc} alt="" className="h-9 w-auto max-w-[88px] object-contain" />
       ) : (
-        <div className="inline-flex rounded-xl bg-brand-gradient p-2.5 text-white">
-          <LayoutDashboard size={18} />
-        </div>
+                <div className="icon-badge inline-flex rounded-xl p-2.5">
+                  <LayoutDashboard size={18} />
+                </div>
       )}
       <div className="min-w-0">
-        <p className="truncate font-display text-sm font-semibold text-cyan" dir="ltr">
+        <p className="truncate font-display text-sm font-semibold text-sky" dir="ltr">
           {BRAND_NAME}
         </p>
-        <p className="truncate text-xs text-[var(--text-muted)]">
+        <p className="truncate text-xs text-[var(--text-muted)] lg:text-white/70">
           {dict.dashboard} · {session.username}
         </p>
       </div>
@@ -138,8 +138,8 @@ const AdminDashboard: FC = () => {
             onClick={() => setActiveTab(id)}
             className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-start text-sm font-semibold transition ${
               active
-                ? 'bg-brand-gradient text-white shadow-[0_8px_24px_rgba(35,61,39,0.35)]'
-                : 'text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]'
+                ? 'nav-active'
+                : 'text-white/75 hover:bg-white/10 hover:text-white'
             }`}
           >
             <Icon size={17} />
@@ -154,7 +154,7 @@ const AdminDashboard: FC = () => {
           onClick={() => setActiveTab(id)}
           className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition ${
             active
-              ? 'bg-brand-gradient text-white'
+              ? 'nav-active'
               : 'border border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)]'
           }`}
         >
@@ -166,7 +166,7 @@ const AdminDashboard: FC = () => {
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-page text-primary">
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(35,61,39,0.22),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(122,188,224,0.12),transparent_40%)]" />
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(47,82,52,0.35),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(122,188,224,0.1),transparent_42%)]" />
 
       <header className="nav-shell sticky top-0 z-40 lg:hidden">
         <div className="flex items-center justify-between gap-2 px-4 py-3">
@@ -190,12 +190,12 @@ const AdminDashboard: FC = () => {
       </header>
 
       <div className="lg:flex lg:min-h-dvh">
-        <aside className="nav-shell sticky top-0 hidden h-dvh w-72 shrink-0 flex-col border-e border-[var(--nav-border)] lg:flex">
-          <div className="border-b border-[var(--nav-border)] px-5 py-5">{brandBlock}</div>
+        <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col border-e border-white/10 bg-surface-green text-white lg:flex">
+          <div className="border-b border-white/10 px-5 py-5">{brandBlock}</div>
           <nav className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-4">
             {tabButtons('sidebar')}
           </nav>
-          <div className="space-y-3 border-t border-[var(--nav-border)] px-4 py-4">
+          <div className="space-y-3 border-t border-white/10 px-4 py-4">
             <div className="flex items-center gap-2">
               <LanguageToggle />
               <ThemeToggle />
@@ -203,7 +203,7 @@ const AdminDashboard: FC = () => {
             <button
               type="button"
               onClick={signOut}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 text-sm font-semibold text-red-400"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-300/40 bg-red-500/15 text-sm font-semibold text-red-200"
             >
               <LogOut size={15} />
               {dict.logout}

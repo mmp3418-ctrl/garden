@@ -46,7 +46,7 @@ const Navbar: FC = () => {
           <ThemeToggle />
           <a
             href="#contact"
-            className="hidden min-h-11 items-center rounded-xl bg-brand-gradient px-4 text-sm font-bold text-white sm:inline-flex"
+            className="hidden min-h-11 items-center rounded-xl btn-primary px-4 text-sm font-bold sm:inline-flex"
           >
             {t.cta}
           </a>

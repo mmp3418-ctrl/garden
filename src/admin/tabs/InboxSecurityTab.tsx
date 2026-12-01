@@ -138,7 +138,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
               type="button"
               onClick={() => setFilter('all')}
               className={`rounded-xl px-3 py-2 text-xs font-semibold ${
-                filter === 'all' ? 'bg-brand-gradient text-white' : 'glass text-[var(--text-secondary)]'
+                filter === 'all' ? 'nav-active' : 'glass text-[var(--text-secondary)]'
               }`}
             >
               {dict.filterAll}
@@ -147,7 +147,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
               type="button"
               onClick={() => setFilter('unread')}
               className={`rounded-xl px-3 py-2 text-xs font-semibold ${
-                filter === 'unread' ? 'bg-brand-gradient text-white' : 'glass text-[var(--text-secondary)]'
+                filter === 'unread' ? 'nav-active' : 'glass text-[var(--text-secondary)]'
               }`}
             >
               {dict.filterUnread}
@@ -261,7 +261,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         <button
           type="submit"
           disabled={savingCreds}
-          className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-gradient px-5 text-sm font-bold text-white disabled:opacity-70"
+          className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl btn-primary px-5 text-sm font-bold disabled:opacity-70"
         >
           {savingCreds ? dict.saving : dict.updateCredentials}
         </button>

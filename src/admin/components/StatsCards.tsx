@@ -37,7 +37,7 @@ const StatsCards: FC<StatsCardsProps> = ({
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
       {cards.map(({ label, value, icon: Icon }) => (
         <article key={label} className="glass rounded-2xl p-4 sm:p-5">
-          <div className="mb-3 inline-flex rounded-xl bg-brand-gradient p-2.5 text-white">
+          <div className="icon-badge mb-3 inline-flex rounded-xl p-2.5">
             <Icon size={16} />
           </div>
           <p className="text-xs font-semibold text-[var(--text-muted)]">{label}</p>

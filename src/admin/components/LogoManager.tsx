@@ -140,7 +140,7 @@ const LogoManager: FC<LogoManagerProps> = ({
               className="h-14 w-auto max-w-[160px] object-contain"
             />
           ) : (
-            <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-brand-gradient text-base font-extrabold text-white">
+            <span className="icon-badge inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-base font-extrabold">
               GC
             </span>
           )}
@@ -154,7 +154,7 @@ const LogoManager: FC<LogoManagerProps> = ({
             type="button"
             disabled={busy}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-gradient px-5 text-sm font-bold text-white disabled:opacity-70"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl btn-primary px-5 text-sm font-bold disabled:opacity-70"
           >
             {busy ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
             {busy ? dict.logoUploading : dict.upload}

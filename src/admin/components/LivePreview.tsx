@@ -51,13 +51,13 @@ const LivePreview: FC<LivePreviewProps> = ({
   return (
     <div className="glass sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-2xl p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-cyan">{dict.livePreview}</h3>
+        <h3 className="text-sm font-bold text-sky">{dict.livePreview}</h3>
         <div className="flex gap-1 rounded-xl border border-[var(--glass-border)] p-1">
           <button
             type="button"
             onClick={() => onPreviewLangChange('ar')}
             className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-              isAr ? 'bg-brand-gradient text-white' : 'text-[var(--text-muted)]'
+              isAr ? 'nav-active' : 'text-[var(--text-muted)]'
             }`}
           >
             {dict.previewLangAr}
@@ -66,7 +66,7 @@ const LivePreview: FC<LivePreviewProps> = ({
             type="button"
             onClick={() => onPreviewLangChange('en')}
             className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-              !isAr ? 'bg-brand-gradient text-white' : 'text-[var(--text-muted)]'
+              !isAr ? 'nav-active' : 'text-[var(--text-muted)]'
             }`}
           >
             {dict.previewLangEn}
@@ -75,28 +75,26 @@ const LivePreview: FC<LivePreviewProps> = ({
       </div>
 
       <div dir={isAr ? 'rtl' : 'ltr'} className="space-y-4 text-start">
-        <div className="relative overflow-hidden rounded-2xl bg-navy">
+        <div className="relative overflow-hidden rounded-2xl bg-hero-gradient">
           {content.hero_image_url ? (
             <img src={content.hero_image_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />
-          ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_20%,rgba(35,61,39,0.55),transparent_45%),radial-gradient(ellipse_at_80%_80%,rgba(122,188,224,0.25),transparent_40%)]" />
-          )}
+          ) : null}
           <div className="relative space-y-2 p-5">
-            <p className="font-display text-[11px] font-semibold text-cyan" dir="ltr">
+            <p className="font-display text-[11px] font-semibold text-sky" dir="ltr">
               {BRAND_NAME}
             </p>
             <h4 className="text-base font-extrabold leading-snug text-white sm:text-lg">
               {heroTitle || '—'}
             </h4>
-            <p className="text-xs leading-6 text-white/75">{heroSubtitle || '—'}</p>
+            <p className="text-xs leading-6 text-white/80">{heroSubtitle || '—'}</p>
           </div>
         </div>
 
         <article className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] p-4">
-          <div className="mb-3 inline-flex rounded-xl bg-brand-gradient p-2 text-white">
+          <div className="icon-badge mb-3 inline-flex rounded-xl p-2">
             <Building2 size={14} />
           </div>
-          <p className="mb-1 font-display text-[11px] font-semibold text-cyan" dir="ltr">
+          <p className="mb-1 font-display text-[11px] font-semibold text-sky" dir="ltr">
             {BRAND_NAME}
           </p>
           <h4 className="text-sm font-extrabold text-[var(--text-primary)]">{mainHeading || '—'}</h4>
@@ -119,10 +117,10 @@ const LivePreview: FC<LivePreviewProps> = ({
               sorted.map((service, index) => (
                 <li key={service.id} className="rounded-xl border border-[var(--glass-border)] p-3">
                   <div className="mb-2 flex items-center gap-2">
-                    <span className="inline-flex rounded-lg bg-brand-gradient p-1.5 text-white">
+                    <span className="icon-badge inline-flex rounded-lg p-1.5">
                       <ServiceIcon name={service.icon_name} className="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-[11px] font-bold text-cyan">{index + 1}</span>
+                    <span className="text-[11px] font-bold text-sky">{index + 1}</span>
                   </div>
                   <p className="text-xs font-bold text-[var(--text-primary)]">
                     {pick(service.title_ar, service.title_en) || '—'}

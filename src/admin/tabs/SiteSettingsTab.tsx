@@ -349,7 +349,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
             type="button"
             disabled={saving || !dirty}
             onClick={() => void handleSave()}
-            className="hidden min-h-[44px] items-center justify-center rounded-xl bg-brand-gradient px-5 text-sm font-bold text-white disabled:opacity-50 lg:inline-flex"
+            className="hidden min-h-[44px] items-center justify-center rounded-xl btn-primary px-5 text-sm font-bold disabled:opacity-50 lg:inline-flex"
           >
             {saving ? dict.saving : dict.save}
           </button>
@@ -402,7 +402,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                   type="button"
                   disabled={uploading}
                   onClick={() => inputRef.current?.click()}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-gradient px-4 text-sm font-bold text-white disabled:opacity-70"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold disabled:opacity-70"
                 >
                   <ImagePlus size={15} />
                   {uploading ? dict.uploading : dict.upload}
@@ -512,7 +512,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
           type="button"
           disabled={saving || !dirty}
           onClick={() => void handleSave()}
-          className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-brand-gradient text-base font-bold text-white disabled:opacity-50"
+          className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl btn-primary text-base font-bold disabled:opacity-50"
         >
           {saving ? dict.saving : dict.save}
         </button>

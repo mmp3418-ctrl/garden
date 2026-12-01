@@ -238,7 +238,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-gradient px-4 text-sm font-bold text-white disabled:opacity-70"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold disabled:opacity-70"
         >
           <ImagePlus size={16} />
           {uploading ? dict.uploading : dict.upload}

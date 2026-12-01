@@ -268,7 +268,7 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
                 ),
               )
             }
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-gradient px-4 text-sm font-bold text-white"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold"
           >
             <Plus size={16} />
             {dict.add}
@@ -304,7 +304,7 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
                 >
                   <GripVertical size={18} />
                 </button>
-                <div className="inline-flex rounded-xl bg-brand-gradient p-3 text-white">
+                <div className="icon-badge inline-flex rounded-xl p-3">
                   <ServiceIcon name={item.icon_name} className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -416,7 +416,7 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
                         onClick={() => setDrawer({ ...drawer, icon_name: name })}
                         className={`inline-flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl border px-2 text-[10px] font-semibold transition ${
                           active
-                            ? 'border-cyan bg-brand-gradient text-white'
+                            ? 'border-sky nav-active'
                             : 'border-[var(--glass-border)] text-[var(--text-secondary)]'
                         }`}
                         title={name}
@@ -439,7 +439,7 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-brand-gradient text-sm font-bold text-white disabled:opacity-70"
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl btn-primary text-sm font-bold disabled:opacity-70"
               >
                 {saving ? dict.saving : dict.save}
               </button>

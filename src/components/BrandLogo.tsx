@@ -21,7 +21,7 @@ const BrandLogo: FC<BrandLogoProps> = ({ to = '/', compact = false }) => {
           className={`w-auto object-contain ${compact ? 'h-8' : 'h-9 sm:h-10'} max-w-[120px]`}
         />
       ) : (
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-gradient text-sm font-extrabold text-white">
+        <span className="icon-badge inline-flex h-9 w-9 items-center justify-center rounded-xl text-sm font-extrabold">
           GC
         </span>
       )}

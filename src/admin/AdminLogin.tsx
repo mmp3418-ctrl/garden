@@ -30,7 +30,7 @@ const AdminLogin: FC = () => {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-page px-4 py-10 text-primary">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(35,61,39,0.28),transparent_42%),radial-gradient(ellipse_at_bottom_left,rgba(122,188,224,0.16),transparent_45%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-hero-gradient opacity-90" />
       <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
         <LanguageToggle />
         <ThemeToggle />
@@ -41,7 +41,7 @@ const AdminLogin: FC = () => {
         className="glass relative z-10 w-full max-w-md rounded-3xl p-6 sm:p-8"
       >
         <div className="mb-6 text-center">
-          <p className="font-display text-sm font-semibold tracking-wide text-cyan" dir="ltr">
+          <p className="font-display text-sm font-semibold tracking-wide text-sky" dir="ltr">
             {BRAND_NAME}
           </p>
           <h1 className="mt-2 text-2xl font-extrabold text-[var(--text-primary)]">
@@ -85,7 +85,7 @@ const AdminLogin: FC = () => {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute end-2 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:text-cyan"
+                className="absolute end-2 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:text-sky"
               >
                 {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                 {showPassword ? dict.hidePassword : dict.showPassword}
@@ -106,7 +106,7 @@ const AdminLogin: FC = () => {
         <button
           type="submit"
           disabled={busy}
-          className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-gradient px-5 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-70"
+          className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl btn-primary px-5 text-sm font-bold transition hover:brightness-110 disabled:opacity-70"
         >
           {busy ? <Loader2 size={18} className="animate-spin" /> : null}
           {submitting ? dict.signingIn : dict.signIn}
