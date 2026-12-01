@@ -1,5 +1,6 @@
 import {
   Briefcase,
+  ExternalLink,
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
@@ -9,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FC } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import LanguageToggle from '../components/LanguageToggle'
 import SafeImage from '../components/SafeImage'
 import ThemeToggle from '../components/ThemeToggle'
@@ -53,6 +55,8 @@ const AdminDashboard: FC = () => {
   const { language } = useLanguage()
   const dict = getAdminDict(language)
   const { session, loading, signOut } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState<TabId>('site')
   const [toast, setToast] = useState<ToastState>(null)
   const [facilities, setFacilities] = useState(0)
@@ -62,6 +66,13 @@ const AdminDashboard: FC = () => {
   const [lastUpdated, setLastUpdated] = useState<string | null>(null)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   const [logoBust, setLogoBust] = useState(() => Date.now())
+
+  // Normalize /admin/ → /admin so the dashboard never falls through to public "/"
+  useEffect(() => {
+    if (location.pathname !== '/admin' && location.pathname.startsWith('/admin')) {
+      navigate('/admin', { replace: true })
+    }
+  }, [location.pathname, navigate])
 
   useEffect(() => {
     if (!toast) return
@@ -104,7 +115,13 @@ const AdminDashboard: FC = () => {
     )
   }
 
-  if (!session) return <AdminLogin />
+  if (!session) {
+    return (
+      <div data-admin-shell="login" className="min-h-dvh">
+        <AdminLogin />
+      </div>
+    )
+  }
 
   const logoSrc = logoUrl ? withCacheBust(logoUrl, logoBust) : ''
 
@@ -172,7 +189,10 @@ const AdminDashboard: FC = () => {
     })
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden bg-page text-primary">
+    <div
+      data-admin-shell="dashboard"
+      className="relative min-h-dvh overflow-x-hidden bg-page text-primary"
+    >
       <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(47,82,52,0.35),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(122,188,224,0.1),transparent_42%)]" />
 
       <header className="nav-shell sticky top-0 z-40 lg:hidden">
@@ -181,9 +201,20 @@ const AdminDashboard: FC = () => {
           <div className="flex shrink-0 items-center gap-1.5">
             <LanguageToggle />
             <ThemeToggle />
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] text-sky"
+              aria-label={dict.viewWebsite}
+              title={dict.viewWebsite}
+            >
+              <ExternalLink size={16} />
+            </Link>
             <button
               type="button"
-              onClick={signOut}
+              onClick={() => {
+                signOut()
+                navigate('/admin', { replace: true })
+              }}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-red-400/30 bg-red-500/10 text-red-400"
               aria-label={dict.logout}
             >
@@ -207,9 +238,19 @@ const AdminDashboard: FC = () => {
               <LanguageToggle />
               <ThemeToggle />
             </div>
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 text-sm font-semibold text-sky transition hover:bg-white/10"
+            >
+              <ExternalLink size={15} />
+              {dict.viewWebsite}
+            </Link>
             <button
               type="button"
-              onClick={signOut}
+              onClick={() => {
+                signOut()
+                navigate('/admin', { replace: true })
+              }}
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-300/40 bg-red-500/15 text-sm font-semibold text-red-200"
             >
               <LogOut size={15} />

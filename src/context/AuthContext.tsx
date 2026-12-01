@@ -33,6 +33,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 function readStoredSession(): AdminSession | null {
   try {
+    if (typeof window === 'undefined') return null
     const raw = window.localStorage.getItem(SESSION_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as AdminSession
@@ -44,6 +45,7 @@ function readStoredSession(): AdminSession | null {
 }
 
 function persistSession(session: AdminSession | null): void {
+  if (typeof window === 'undefined') return
   if (!session) {
     window.localStorage.removeItem(SESSION_KEY)
     return
@@ -62,7 +64,6 @@ async function verifyCredentials(username: string, password: string): Promise<bo
 
   if (!user || !pass) return false
 
-  // Always allow configured defaults so login never bricks
   if (matchesDefaultCredentials(user, pass)) return true
 
   try {
@@ -87,12 +88,20 @@ async function verifyCredentials(username: string, password: string): Promise<bo
 }
 
 export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const [session, setSession] = useState<AdminSession | null>(null)
+  // Restore immediately so /admin reload keeps the dashboard (no public redirect flash)
+  const [session, setSession] = useState<AdminSession | null>(() => readStoredSession())
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     setSession(readStoredSession())
     setLoading(false)
+
+    const onStorage = (event: StorageEvent): void => {
+      if (event.key !== SESSION_KEY) return
+      setSession(readStoredSession())
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [])
 
   const signIn = useCallback(async (username: string, password: string) => {
@@ -128,5 +137,4 @@ export function useAuth(): AuthContextValue {
   return ctx
 }
 
-// Re-export defaults for admin UI that needs the known username seed
 export { DEFAULT_ADMIN_USERNAME, DEFAULT_ADMIN_PASSWORD }

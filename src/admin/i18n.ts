@@ -11,6 +11,7 @@ export interface AdminDictionary {
   signIn: string
   signingIn: string
   logout: string
+  viewWebsite: string
   invalidCredentials: string
   dashboard: string
   tabs: {
@@ -105,6 +106,7 @@ const ar: AdminDictionary = {
   signIn: 'تسجيل الدخول',
   signingIn: 'جارٍ الدخول...',
   logout: 'تسجيل الخروج',
+  viewWebsite: 'عرض الموقع',
   invalidCredentials: 'اسم المستخدم أو كلمة المرور غير صحيحة',
   dashboard: 'لوحة التحكم',
   tabs: {
@@ -199,6 +201,7 @@ const en: AdminDictionary = {
   signIn: 'Sign In',
   signingIn: 'Signing in...',
   logout: 'Logout',
+  viewWebsite: 'View website',
   invalidCredentials: 'Invalid username or password',
   dashboard: 'Admin Dashboard',
   tabs: {

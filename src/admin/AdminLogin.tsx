@@ -1,5 +1,6 @@
 import { Eye, EyeOff, Loader2, Lock, User } from 'lucide-react'
 import { useState, type FC, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import LanguageToggle from '../components/LanguageToggle'
 import ThemeToggle from '../components/ThemeToggle'
 import { useAuth } from '../context/AuthContext'
@@ -11,6 +12,7 @@ const AdminLogin: FC = () => {
   const { language } = useLanguage()
   const dict = getAdminDict(language)
   const { loading, signIn } = useAuth()
+  const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -23,7 +25,12 @@ const AdminLogin: FC = () => {
     setError(null)
     const result = await signIn(username, password)
     setSubmitting(false)
-    if (result.error) setError(dict.invalidCredentials)
+    if (result.error) {
+      setError(dict.invalidCredentials)
+      return
+    }
+    // Stay on the admin route — never send users to the public home page
+    navigate('/admin', { replace: true })
   }
 
   const busy = submitting || loading

@@ -6,7 +6,8 @@ import { withCacheBust } from '../utils/mediaUrl'
 import SafeImage from './SafeImage'
 
 interface BrandLogoProps {
-  to?: string
+  /** Pass `null` to render a non-navigating mark (admin chrome). Defaults to public `/`. */
+  to?: string | null
   compact?: boolean
 }
 
@@ -15,8 +16,8 @@ const BrandLogo: FC<BrandLogoProps> = ({ to = '/', compact = false }) => {
   const logoUrl = settings.logo_url?.trim() || null
   const src = logoUrl ? withCacheBust(logoUrl) : null
 
-  return (
-    <Link to={to} className="inline-flex min-w-0 items-center gap-2.5" aria-label={BRAND_NAME}>
+  const inner = (
+    <>
       {src ? (
         <SafeImage
           src={src}
@@ -35,6 +36,20 @@ const BrandLogo: FC<BrandLogoProps> = ({ to = '/', compact = false }) => {
       >
         {BRAND_NAME}
       </span>
+    </>
+  )
+
+  if (!to) {
+    return (
+      <div className="inline-flex min-w-0 items-center gap-2.5" aria-label={BRAND_NAME}>
+        {inner}
+      </div>
+    )
+  }
+
+  return (
+    <Link to={to} className="inline-flex min-w-0 items-center gap-2.5" aria-label={BRAND_NAME}>
+      {inner}
     </Link>
   )
 }

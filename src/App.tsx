@@ -6,6 +6,11 @@ import { LanguageProvider } from './context/LanguageContext'
 import { ThemeProvider } from './context/ThemeContext'
 import HomePage from './pages/HomePage'
 
+/**
+ * Public site: `/`
+ * Admin dashboard / login: `/admin` and `/admin/*` (matched before the catch-all)
+ * Unknown paths fall back to the public home — never steal `/admin`.
+ */
 const App: FC = () => (
   <ThemeProvider>
     <LanguageProvider>
@@ -13,7 +18,8 @@ const App: FC = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/admin" element={<AdminDashboard />} />
+            {/* splat form also covers `/admin` itself in React Router v6 */}
+            <Route path="/admin/*" element={<AdminDashboard />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
