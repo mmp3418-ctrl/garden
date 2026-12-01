@@ -32,6 +32,11 @@ function resolveContentType(file: File): string {
   }
 }
 
+export function isImageFile(file: File): boolean {
+  if (file.type.startsWith('image/')) return true
+  return /\.(png|jpe?g|webp|gif|svg|bmp|heic|heif)$/i.test(file.name)
+}
+
 export function buildMediaPath(folder: string, fileName: string): string {
   const safe = sanitizeFileName(fileName) || 'upload.bin'
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -51,64 +56,64 @@ async function uploadToBucket(
   path: string,
   file: File,
   contentType: string,
-): Promise<{ publicUrl: string; path: string }> {
-  const { error } = await supabase.storage.from(bucket).upload(path, file, {
+): Promise<{ publicUrl: string; path: string; bucket: string }> {
+  const { data, error } = await supabase.storage.from(bucket).upload(path, file, {
     cacheControl: '3600',
     upsert: true,
     contentType,
   })
 
   if (error) {
+    console.error(`[storage] upload failed (${bucket}/${path}):`, error)
     throw new Error(error.message || `Upload failed for bucket "${bucket}"`)
   }
 
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path)
-  if (!data?.publicUrl) {
+  const storedPath = data?.path || path
+  const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(storedPath)
+  if (!urlData?.publicUrl) {
     throw new Error(`Upload to "${bucket}" succeeded but getPublicUrl returned an empty URL`)
   }
 
-  return { publicUrl: data.publicUrl, path }
+  return { publicUrl: urlData.publicUrl, path: storedPath, bucket }
 }
 
+/**
+ * Upload to primary bucket `images`, then fall back to legacy `media`.
+ * Always surfaces the exact Supabase error(s) if both fail.
+ */
 async function uploadToPath(
   path: string,
   file: File,
-): Promise<{ publicUrl: string; path: string }> {
+): Promise<{ publicUrl: string; path: string; bucket: string }> {
   const contentType = resolveContentType(file)
+  const buckets = [MEDIA_BUCKET, LEGACY_MEDIA_BUCKET]
+  const errors: string[] = []
 
-  try {
-    return await uploadToBucket(MEDIA_BUCKET, path, file, contentType)
-  } catch (primaryError) {
-    const message = primaryError instanceof Error ? primaryError.message : String(primaryError)
-    // Fall back to legacy "media" bucket if "images" is missing
-    if (/bucket|not found|does not exist|404/i.test(message)) {
-      try {
-        return await uploadToBucket(LEGACY_MEDIA_BUCKET, path, file, contentType)
-      } catch (legacyError) {
-        const legacyMsg =
-          legacyError instanceof Error ? legacyError.message : String(legacyError)
-        throw new Error(
-          `Upload failed. images: ${message} | media: ${legacyMsg}. Create a public Storage bucket named "images" in Supabase.`,
-        )
-      }
+  for (const bucket of buckets) {
+    try {
+      return await uploadToBucket(bucket, path, file, contentType)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      errors.push(`${bucket}: ${message}`)
     }
-    throw new Error(
-      `${message}. Create a public Storage bucket named "${MEDIA_BUCKET}" (see supabase_schema.sql).`,
-    )
   }
+
+  throw new Error(
+    `Storage upload failed. ${errors.join(' | ')}. Create a public bucket named "${MEDIA_BUCKET}" (or "${LEGACY_MEDIA_BUCKET}") in Supabase Storage.`,
+  )
 }
 
 export async function uploadMediaFile(
   folder: string,
   file: File,
-): Promise<{ publicUrl: string; path: string }> {
+): Promise<{ publicUrl: string; path: string; bucket: string }> {
   if (!file) throw new Error('No file selected')
   return uploadToPath(buildMediaPath(folder, file.name), file)
 }
 
 export async function uploadLogoFile(
   file: File,
-): Promise<{ publicUrl: string; path: string }> {
+): Promise<{ publicUrl: string; path: string; bucket: string }> {
   if (!file) throw new Error('No file selected')
   return uploadToPath(buildLogoPath(file.name), file)
 }
@@ -139,10 +144,12 @@ export async function deleteMediaByPublicUrl(publicUrl: string): Promise<void> {
   const parsed = extractStoragePathFromPublicUrl(publicUrl)
   if (!parsed?.path) return
   const { error } = await supabase.storage.from(parsed.bucket).remove([parsed.path])
-  if (error) throw new Error(error.message || 'Failed to delete media file')
+  if (error) {
+    console.error('[storage] delete failed:', error)
+    throw new Error(error.message || 'Failed to delete media file')
+  }
 }
 
-/** True when the URL looks like a usable absolute or root-relative image source. */
 export function isUsableImageUrl(url: string | null | undefined): boolean {
   const value = (url ?? '').trim()
   if (!value) return false

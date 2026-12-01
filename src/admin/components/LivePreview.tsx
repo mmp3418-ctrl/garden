@@ -1,7 +1,7 @@
 import { Building2 } from 'lucide-react'
 import type { FC } from 'react'
+import FacilitiesGrid from '../../components/FacilitiesGrid'
 import SafeImage from '../../components/SafeImage'
-import ServiceIcon from '../../components/ServiceIcon'
 import { BRAND_NAME } from '../../data/content'
 import type { ServiceRow } from '../../types'
 import type { AdminDictionary } from '../i18n'
@@ -27,7 +27,19 @@ interface LivePreviewProps {
   content: PreviewContent
   previewLang: 'ar' | 'en'
   onPreviewLangChange: (lang: 'ar' | 'en') => void
-  services?: Array<Pick<ServiceRow, 'id' | 'title_ar' | 'title_en' | 'description_ar' | 'description_en' | 'icon_name' | 'sort_order'>>
+  services?: Array<
+    Pick<
+      ServiceRow,
+      | 'id'
+      | 'title_ar'
+      | 'title_en'
+      | 'description_ar'
+      | 'description_en'
+      | 'icon_name'
+      | 'sort_order'
+      | 'category'
+    >
+  >
 }
 
 const LivePreview: FC<LivePreviewProps> = ({
@@ -46,8 +58,6 @@ const LivePreview: FC<LivePreviewProps> = ({
   const overview = pick(content.complex_overview_ar, content.complex_overview_en)
   const facilitiesHeading = pick(content.facilities_heading_ar, content.facilities_heading_en)
   const facilitiesIntro = pick(content.facilities_intro_ar, content.facilities_intro_en)
-
-  const sorted = [...services].sort((a, b) => a.sort_order - b.sort_order)
 
   return (
     <div className="glass sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-2xl p-4 sm:p-5">
@@ -108,36 +118,12 @@ const LivePreview: FC<LivePreviewProps> = ({
         </article>
 
         <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] p-4">
-          <h4 className="text-center text-sm font-extrabold text-[var(--text-primary)]">
-            {facilitiesHeading || '—'}
-          </h4>
-          <p className="mt-2 text-center text-xs leading-6 text-[var(--text-secondary)]">
-            {facilitiesIntro || '—'}
-          </p>
-          <ul className="mt-4 space-y-2">
-            {sorted.length === 0 ? (
-              <li className="rounded-xl border border-dashed border-[var(--glass-border)] px-3 py-4 text-center text-xs text-[var(--text-muted)]">
-                —
-              </li>
-            ) : (
-              sorted.map((service, index) => (
-                <li key={service.id} className="rounded-xl border border-[var(--glass-border)] p-3">
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="icon-badge inline-flex rounded-lg p-1.5">
-                      <ServiceIcon name={service.icon_name} className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="text-[11px] font-bold text-sky">{index + 1}</span>
-                  </div>
-                  <p className="text-xs font-bold text-[var(--text-primary)]">
-                    {pick(service.title_ar, service.title_en) || '—'}
-                  </p>
-                  <p className="mt-1 text-[11px] leading-5 text-[var(--text-secondary)]">
-                    {pick(service.description_ar ?? '', service.description_en ?? '') || '—'}
-                  </p>
-                </li>
-              ))
-            )}
-          </ul>
+          <FacilitiesGrid
+            compact
+            items={services}
+            heading={facilitiesHeading || '—'}
+            intro={facilitiesIntro || '—'}
+          />
         </div>
       </div>
     </div>

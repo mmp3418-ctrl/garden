@@ -252,7 +252,7 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
               type="button"
               disabled={seeding}
               onClick={() => void seedDefaults()}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-cyan/30 bg-cyan/10 px-4 text-sm font-semibold text-cyan disabled:opacity-70"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-sky/40 bg-sky/10 px-4 text-sm font-semibold text-sky disabled:opacity-70"
             >
               <Sparkles size={16} />
               {seeding ? dict.saving : dict.seedFacilities}
@@ -281,7 +281,7 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
           {emptyLabel}
         </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((item, index) => (
             <li
               key={item.id}
@@ -304,12 +304,12 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
                 >
                   <GripVertical size={18} />
                 </button>
-                <div className="icon-badge inline-flex rounded-xl p-3">
+                <div className="icon-badge inline-flex shrink-0 rounded-2xl p-3">
                   <ServiceIcon name={item.icon_name} className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-bold leading-6 text-[var(--text-primary)]">{item.title_ar}</p>
-                  <p className="mt-0.5 text-sm text-[var(--text-muted)]" dir="ltr">
+                  <p className="mt-0.5 text-sm text-sky" dir="ltr">
                     {item.title_en}
                   </p>
                   {item.description_ar ? (
@@ -340,7 +340,7 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
                 <button
                   type="button"
                   onClick={() => setDrawer(toForm(item))}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-cyan/30 bg-cyan/10 px-3 text-xs font-semibold text-cyan"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-sky/40 bg-sky/10 px-3 text-xs font-semibold text-sky"
                 >
                   <Pencil size={14} /> {dict.edit}
                 </button>

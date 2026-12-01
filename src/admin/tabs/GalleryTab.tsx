@@ -3,6 +3,7 @@ import {
   ArrowUp,
   CheckSquare,
   ImagePlus,
+  Loader2,
   Square,
   Trash2,
   UploadCloud,
@@ -10,7 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FC } from 'react'
 import SafeImage from '../../components/SafeImage'
-import { deleteMediaByPublicUrl, uploadMediaFile } from '../../lib/storage'
+import { deleteMediaByPublicUrl, isImageFile, uploadMediaFile } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import type { GalleryItem } from '../../types'
 import { withCacheBust } from '../../utils/mediaUrl'
@@ -27,6 +28,8 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
   const [items, setItems] = useState<GalleryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null)
+  const [pageError, setPageError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [lightbox, setLightbox] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -34,10 +37,11 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
 
   const load = async (): Promise<void> => {
     setLoading(true)
-    let query = supabase.from('gallery_items').select('*').order('sort_order', { ascending: true })
-    let { data, error } = await query
+    let { data, error } = await supabase
+      .from('gallery_items')
+      .select('*')
+      .order('sort_order', { ascending: true })
 
-    // Fallback if sort_order column is missing
     if (error && /sort_order/i.test(error.message)) {
       const fallback = await supabase
         .from('gallery_items')
@@ -48,9 +52,13 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     }
 
     if (error) {
-      onToast({ type: 'error', message: error.message || dict.error })
+      console.error('[gallery] load failed:', error)
+      const message = error.message || dict.error
+      setPageError(message)
+      onToast({ type: 'error', message })
       setItems([])
     } else {
+      setPageError(null)
       const rows = (data as GalleryItem[]) ?? []
       setItems(
         [...rows].sort((a, b) => {
@@ -79,39 +87,115 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     return () => window.removeEventListener('keydown', onKey)
   }, [lightbox])
 
-  const uploadFiles = async (files: FileList | File[]): Promise<void> => {
-    const list = Array.from(files).filter((f) => f.type.startsWith('image/'))
-    if (list.length === 0) return
-    setUploading(true)
-    try {
-      const startOrder =
-        items.reduce((max, item) => Math.max(max, item.sort_order ?? 0), 0) + 1
-      for (let i = 0; i < list.length; i += 1) {
-        const file = list[i]!
-        const { publicUrl } = await uploadMediaFile('gallery', file)
-        const payload: Record<string, unknown> = {
+  const insertGalleryRow = async (
+    publicUrl: string,
+    sortOrder: number,
+  ): Promise<GalleryItem> => {
+    // Minimal payload first — avoid failing on optional/missing columns
+    const basePayload: Record<string, unknown> = {
+      image_url: publicUrl,
+    }
+
+    let result = await supabase
+      .from('gallery_items')
+      .insert({ ...basePayload, sort_order: sortOrder })
+      .select('*')
+      .single()
+
+    if (result.error && /sort_order/i.test(result.error.message)) {
+      result = await supabase.from('gallery_items').insert(basePayload).select('*').single()
+    }
+
+    // Some schemas still have title/category columns with defaults; retry with nulls if needed
+    if (result.error && /null value|column/i.test(result.error.message)) {
+      result = await supabase
+        .from('gallery_items')
+        .insert({
           image_url: publicUrl,
           title_ar: null,
           title_en: null,
           category_ar: null,
           category_en: null,
-          sort_order: startOrder + i,
+          sort_order: sortOrder,
+        })
+        .select('*')
+        .single()
+    }
+
+    if (result.error) {
+      console.error('[gallery] insert failed:', result.error)
+      throw new Error(result.error.message)
+    }
+
+    return result.data as GalleryItem
+  }
+
+  const uploadFiles = async (files: FileList | File[]): Promise<void> => {
+    const list = Array.from(files).filter(isImageFile)
+    if (list.length === 0) {
+      const message = 'No valid image files selected (PNG, JPG, WebP, GIF, SVG).'
+      setPageError(message)
+      onToast({ type: 'error', message })
+      return
+    }
+
+    setUploading(true)
+    setPageError(null)
+    setUploadProgress(`0 / ${list.length}`)
+
+    const created: GalleryItem[] = []
+    const failures: string[] = []
+
+    try {
+      const startOrder =
+        items.reduce((max, item) => Math.max(max, item.sort_order ?? 0), 0) + 1
+
+      for (let i = 0; i < list.length; i += 1) {
+        const file = list[i]!
+        setUploadProgress(`${i + 1} / ${list.length}`)
+        try {
+          // 1) Upload to Storage and wait for public URL
+          const { publicUrl } = await uploadMediaFile('gallery', file)
+          if (!publicUrl) throw new Error(`No public URL returned for ${file.name}`)
+
+          // 2) Insert DB row only after upload completes
+          const row = await insertGalleryRow(publicUrl, startOrder + i)
+          created.push(row)
+
+          // Instant list update
+          setItems((prev) => [...prev, row])
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err)
+          console.error(`[gallery] failed on ${file.name}:`, err)
+          failures.push(`${file.name}: ${message}`)
         }
-        let { error } = await supabase.from('gallery_items').insert(payload)
-        if (error && /sort_order/i.test(error.message)) {
-          delete payload.sort_order
-          const retry = await supabase.from('gallery_items').insert(payload)
-          error = retry.error
-        }
-        if (error) throw new Error(error.message)
       }
-      onToast({ type: 'success', message: dict.saved })
-      onChanged?.()
-      await load()
+
+      if (created.length > 0) {
+        onToast({
+          type: 'success',
+          message:
+            failures.length > 0
+              ? `${dict.saved} (${created.length}/${list.length})`
+              : dict.saved,
+        })
+        onChanged?.()
+        await load()
+      }
+
+      if (failures.length > 0) {
+        const message = failures.join(' · ')
+        setPageError(message)
+        onToast({ type: 'error', message })
+      }
     } catch (err) {
-      onToast({ type: 'error', message: err instanceof Error ? err.message : dict.error })
+      const message = err instanceof Error ? err.message : dict.error
+      console.error('[gallery] upload batch failed:', err)
+      setPageError(message)
+      onToast({ type: 'error', message })
     } finally {
       setUploading(false)
+      setUploadProgress(null)
     }
   }
 
@@ -124,6 +208,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
   const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
     event.preventDefault()
     setDragging(false)
+    if (uploading) return
     if (event.dataTransfer.files?.length) void uploadFiles(event.dataTransfer.files)
   }
 
@@ -146,12 +231,15 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
 
   const deleteOne = async (item: GalleryItem): Promise<void> => {
     const { error } = await supabase.from('gallery_items').delete().eq('id', item.id)
-    if (error) throw new Error(error.message)
+    if (error) {
+      console.error('[gallery] delete failed:', error)
+      throw new Error(error.message)
+    }
     if (item.image_url) {
       try {
         await deleteMediaByPublicUrl(item.image_url)
-      } catch {
-        /* best-effort */
+      } catch (err) {
+        console.warn('[gallery] storage delete best-effort failed:', err)
       }
     }
   }
@@ -164,7 +252,10 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
       onChanged?.()
       await load()
     } catch (err) {
-      onToast({ type: 'error', message: err instanceof Error ? err.message : dict.error })
+      const message = err instanceof Error ? err.message : dict.error
+      console.error('[gallery] delete handler failed:', err)
+      setPageError(message)
+      onToast({ type: 'error', message })
     }
   }
 
@@ -180,7 +271,10 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
       onChanged?.()
       await load()
     } catch (err) {
-      onToast({ type: 'error', message: err instanceof Error ? err.message : dict.error })
+      const message = err instanceof Error ? err.message : dict.error
+      console.error('[gallery] bulk delete failed:', err)
+      setPageError(message)
+      onToast({ type: 'error', message })
     }
   }
 
@@ -192,7 +286,6 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     if (!moved) return
     next.splice(target, 0, moved)
 
-    // Optimistic UI
     setItems(next)
 
     const results = await Promise.all(
@@ -203,6 +296,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     const failed = results.find((res) => res.error)
     if (failed?.error) {
       if (!/sort_order/i.test(failed.error.message)) {
+        console.error('[gallery] reorder failed:', failed.error)
         onToast({ type: 'error', message: failed.error.message || dict.error })
       }
       await load()
@@ -215,7 +309,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
   if (loading) {
     return (
       <div className="flex min-h-40 items-center justify-center">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-cyan border-t-transparent" />
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-sky border-t-transparent" />
       </div>
     )
   }
@@ -225,35 +319,52 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
       <div
         onDragOver={(e) => {
           e.preventDefault()
-          setDragging(true)
+          if (!uploading) setDragging(true)
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         className={`glass flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${
-          dragging ? 'border-cyan bg-cyan/10' : 'border-[var(--glass-border)]'
-        }`}
+          dragging ? 'border-sky bg-sky/10' : 'border-[var(--glass-border)]'
+        } ${uploading ? 'opacity-90' : ''}`}
       >
-        <UploadCloud className="text-cyan" size={28} />
-        <p className="text-sm text-[var(--text-secondary)]">{dict.dropHint}</p>
+        {uploading ? (
+          <Loader2 className="animate-spin text-sky" size={28} />
+        ) : (
+          <UploadCloud className="text-sky" size={28} />
+        )}
+        <p className="text-sm text-[var(--text-secondary)]">
+          {uploading
+            ? `${dict.uploading}${uploadProgress ? ` (${uploadProgress})` : ''}`
+            : dict.dropHint}
+        </p>
         <button
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold disabled:opacity-70"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-70"
         >
-          <ImagePlus size={16} />
+          {uploading ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
           {uploading ? dict.uploading : dict.upload}
         </button>
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.svg"
           multiple
           className="hidden"
           disabled={uploading}
           onChange={handleUpload}
         />
       </div>
+
+      {pageError ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+        >
+          {pageError}
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-[var(--text-secondary)]">
@@ -264,8 +375,9 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
           {items.length > 0 ? (
             <button
               type="button"
+              disabled={uploading}
               onClick={toggleSelectAll}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--glass-border)] px-3 text-sm font-semibold"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--glass-border)] px-3 text-sm font-semibold disabled:opacity-50"
             >
               {selected.size === items.length ? <CheckSquare size={14} /> : <Square size={14} />}
               {dict.filterAll}
@@ -274,8 +386,9 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
           {selected.size > 0 ? (
             <button
               type="button"
+              disabled={uploading}
               onClick={() => void handleBulkDelete()}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-3 text-sm font-semibold text-red-400"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-3 text-sm font-semibold text-red-400 disabled:opacity-50"
             >
               <Trash2 size={14} />
               {dict.bulkDelete}
@@ -296,7 +409,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
             return (
               <li key={item.id}>
                 <article
-                  className={`glass overflow-hidden rounded-2xl ${isSelected ? 'ring-2 ring-cyan' : ''}`}
+                  className={`glass overflow-hidden rounded-2xl ${isSelected ? 'ring-2 ring-sky' : ''}`}
                 >
                   <div className="relative aspect-square bg-[var(--bg-deep)]">
                     <button
@@ -331,7 +444,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
                   <div className="flex gap-1 p-2">
                     <button
                       type="button"
-                      disabled={index === 0}
+                      disabled={index === 0 || uploading}
                       onClick={() => void swapOrder(index, -1)}
                       className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-lg border border-[var(--glass-border)] disabled:opacity-40"
                       aria-label={dict.reorderUp}
@@ -340,7 +453,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
                     </button>
                     <button
                       type="button"
-                      disabled={index === items.length - 1}
+                      disabled={index === items.length - 1 || uploading}
                       onClick={() => void swapOrder(index, 1)}
                       className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-lg border border-[var(--glass-border)] disabled:opacity-40"
                       aria-label={dict.reorderDown}
@@ -370,10 +483,11 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
           >
             <X size={20} />
           </button>
-          <img
+          <SafeImage
             src={lightbox}
             alt=""
             className="max-h-[90vh] max-w-[min(96vw,1100px)] rounded-xl object-contain"
+            fallbackClassName="h-40 w-40 rounded-xl"
             onClick={(e) => e.stopPropagation()}
           />
         </div>
