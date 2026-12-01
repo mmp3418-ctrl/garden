@@ -29,8 +29,7 @@ const AdminLogin: FC = () => {
       setError(dict.invalidCredentials)
       return
     }
-    // Stay on the admin route — never send users to the public home page
-    navigate('/admin', { replace: true })
+    navigate('/', { replace: true })
   }
 
   const busy = submitting || loading

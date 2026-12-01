@@ -1,6 +1,5 @@
 import {
   Briefcase,
-  ExternalLink,
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
@@ -10,7 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FC } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import LanguageToggle from '../components/LanguageToggle'
 import SafeImage from '../components/SafeImage'
 import ThemeToggle from '../components/ThemeToggle'
@@ -55,7 +54,6 @@ const AdminDashboard: FC = () => {
   const { language } = useLanguage()
   const dict = getAdminDict(language)
   const { session, loading, signOut } = useAuth()
-  const location = useLocation()
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState<TabId>('site')
   const [toast, setToast] = useState<ToastState>(null)
@@ -66,13 +64,6 @@ const AdminDashboard: FC = () => {
   const [lastUpdated, setLastUpdated] = useState<string | null>(null)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   const [logoBust, setLogoBust] = useState(() => Date.now())
-
-  // Normalize /admin/ → /admin so the dashboard never falls through to public "/"
-  useEffect(() => {
-    if (location.pathname !== '/admin' && location.pathname.startsWith('/admin')) {
-      navigate('/admin', { replace: true })
-    }
-  }, [location.pathname, navigate])
 
   useEffect(() => {
     if (!toast) return
@@ -201,19 +192,11 @@ const AdminDashboard: FC = () => {
           <div className="flex shrink-0 items-center gap-1.5">
             <LanguageToggle />
             <ThemeToggle />
-            <Link
-              to="/"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] text-sky"
-              aria-label={dict.viewWebsite}
-              title={dict.viewWebsite}
-            >
-              <ExternalLink size={16} />
-            </Link>
             <button
               type="button"
               onClick={() => {
                 signOut()
-                navigate('/admin', { replace: true })
+                navigate('/', { replace: true })
               }}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-red-400/30 bg-red-500/10 text-red-400"
               aria-label={dict.logout}
@@ -238,18 +221,11 @@ const AdminDashboard: FC = () => {
               <LanguageToggle />
               <ThemeToggle />
             </div>
-            <Link
-              to="/"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 text-sm font-semibold text-sky transition hover:bg-white/10"
-            >
-              <ExternalLink size={15} />
-              {dict.viewWebsite}
-            </Link>
             <button
               type="button"
               onClick={() => {
                 signOut()
-                navigate('/admin', { replace: true })
+                navigate('/', { replace: true })
               }}
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-300/40 bg-red-500/15 text-sm font-semibold text-red-200"
             >

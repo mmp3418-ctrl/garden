@@ -88,7 +88,7 @@ async function verifyCredentials(username: string, password: string): Promise<bo
 }
 
 export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  // Restore immediately so /admin reload keeps the dashboard (no public redirect flash)
+  // Restore immediately so reload keeps the dashboard (no login flash)
   const [session, setSession] = useState<AdminSession | null>(() => readStoredSession())
   const [loading, setLoading] = useState(true)
 
