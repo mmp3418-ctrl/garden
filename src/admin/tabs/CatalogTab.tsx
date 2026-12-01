@@ -2,6 +2,8 @@ import {
   ArrowDown,
   ArrowUp,
   GripVertical,
+  ImagePlus,
+  Loader2,
   Pencil,
   Plus,
   Power,
@@ -9,11 +11,14 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useEffect, useState, type FC, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FC, type FormEvent } from 'react'
+import SafeImage from '../../components/SafeImage'
 import ServiceIcon, { SERVICE_ICON_OPTIONS } from '../../components/ServiceIcon'
 import { OFFICIAL_FACILITIES } from '../../data/officialContent'
+import { deleteMediaByPublicUrl, uploadMediaFile } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import type { ServiceCategory, ServiceRow } from '../../types'
+import { withCacheBust } from '../../utils/mediaUrl'
 import { AdminInput, AdminTextarea } from '../components/AdminField'
 import type { ToastState } from '../components/AdminToast'
 import type { AdminDictionary } from '../i18n'
@@ -32,6 +37,7 @@ type ItemForm = {
   description_ar: string
   description_en: string
   icon_name: string
+  image_url: string
   sort_order: number
 }
 
@@ -41,6 +47,7 @@ const emptyForm = (sortOrder: number, defaultIcon: string): ItemForm => ({
   description_ar: '',
   description_en: '',
   icon_name: defaultIcon,
+  image_url: '',
   sort_order: sortOrder,
 })
 
@@ -64,6 +71,8 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
   const [seeding, setSeeding] = useState(false)
   const [drawer, setDrawer] = useState<ItemForm | null>(null)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const imageInputRef = useRef<HTMLInputElement>(null)
 
   const defaultIcon = category === 'recreation' ? 'Waves' : 'Sparkles'
   const sectionTitle = category === 'recreation' ? dict.tabs.facilities : dict.tabs.services
@@ -110,8 +119,35 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
     description_ar: item.description_ar ?? '',
     description_en: item.description_en ?? '',
     icon_name: item.icon_name || defaultIcon,
+    image_url: item.image_url ?? '',
     sort_order: item.sort_order ?? 0,
   })
+
+  const uploadServiceImage = async (file: File): Promise<void> => {
+    if (!drawer) return
+    if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|svg)$/i.test(file.name)) {
+      onToast({ type: 'error', message: dict.error })
+      return
+    }
+    setUploadingImage(true)
+    try {
+      const previous = drawer.image_url
+      const { publicUrl } = await uploadMediaFile('services', file)
+      if (!publicUrl) throw new Error('Empty public URL from Storage')
+      setDrawer({ ...drawer, image_url: publicUrl })
+      if (previous && previous !== publicUrl) {
+        try {
+          await deleteMediaByPublicUrl(previous)
+        } catch {
+          /* best-effort */
+        }
+      }
+    } catch (err) {
+      onToast({ type: 'error', message: err instanceof Error ? err.message : dict.error })
+    } finally {
+      setUploadingImage(false)
+    }
+  }
 
   const persistForm = async (editing: ItemForm): Promise<void> => {
     if (!editing.title_ar.trim() || !editing.title_en.trim()) {
@@ -126,6 +162,7 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
         description_ar: editing.description_ar.trim() || null,
         description_en: editing.description_en.trim() || null,
         icon_name: editing.icon_name,
+        image_url: editing.image_url.trim() || null,
         category,
         sort_order: Number(editing.sort_order) || 0,
       }
@@ -466,6 +503,54 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
                       </button>
                     )
                   })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-[var(--text-muted)]">{dict.upload}</p>
+                {drawer.image_url ? (
+                  <SafeImage
+                    src={withCacheBust(drawer.image_url)}
+                    alt=""
+                    className="aspect-video w-full rounded-xl object-cover"
+                    fallbackClassName="aspect-video w-full rounded-xl"
+                  />
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={uploadingImage}
+                    onClick={() => imageInputRef.current?.click()}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold disabled:opacity-70"
+                  >
+                    {uploadingImage ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <ImagePlus size={16} />
+                    )}
+                    {uploadingImage ? dict.uploading : dict.upload}
+                  </button>
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                      const file = e.target.files?.[0]
+                      e.target.value = ''
+                      if (file) void uploadServiceImage(file)
+                    }}
+                  />
+                  {drawer.image_url ? (
+                    <button
+                      type="button"
+                      onClick={() => setDrawer({ ...drawer, image_url: '' })}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-4 text-sm font-semibold text-red-300"
+                    >
+                      <Trash2 size={14} />
+                      {dict.remove}
+                    </button>
+                  ) : null}
                 </div>
               </div>
 

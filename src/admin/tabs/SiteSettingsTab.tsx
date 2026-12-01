@@ -11,12 +11,12 @@ import {
   type ReactNode,
 } from 'react'
 import SafeImage from '../../components/SafeImage'
-import { officialSettingsDefaults, OFFICIAL_TEXT, type OfficialTextKey } from '../../data/officialContent'
+import { OFFICIAL_TEXT, type OfficialTextKey } from '../../data/officialContent'
 import { deleteMediaByPublicUrl, formatUploadError, uploadMediaFile } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import type { SiteSettings } from '../../types'
 import { withCacheBust } from '../../utils/mediaUrl'
-import { mergeSettings } from '../../utils/siteSettings'
+import { mapDbSiteSettings } from '../../utils/siteSettings'
 import { AdminTextarea } from '../components/AdminField'
 import type { ToastState } from '../components/AdminToast'
 import LogoManager from '../components/LogoManager'
@@ -42,12 +42,13 @@ type FormState = {
   facilities_heading_en: string
   facilities_intro_ar: string
   facilities_intro_en: string
-  hero_image_url: string
+  hero_bg_url: string
   logo_url: string
 }
-type TextFieldKey = Exclude<keyof FormState, 'hero_image_url' | 'logo_url'>
+type TextFieldKey = Exclude<keyof FormState, 'hero_bg_url' | 'logo_url'>
 
 function toForm(settings: SiteSettings): FormState {
+  const hero = settings.hero_bg_url ?? settings.hero_image_url ?? ''
   return {
     hero_title_ar: settings.hero_title_ar ?? '',
     hero_title_en: settings.hero_title_en ?? '',
@@ -55,13 +56,13 @@ function toForm(settings: SiteSettings): FormState {
     hero_subtitle_en: settings.hero_subtitle_en ?? '',
     main_heading_ar: settings.main_heading_ar ?? '',
     main_heading_en: settings.main_heading_en ?? '',
-    complex_overview_ar: settings.complex_overview_ar ?? '',
-    complex_overview_en: settings.complex_overview_en ?? '',
+    complex_overview_ar: settings.complex_overview_ar ?? settings.about_ar ?? '',
+    complex_overview_en: settings.complex_overview_en ?? settings.about_en ?? '',
     facilities_heading_ar: settings.facilities_heading_ar ?? '',
     facilities_heading_en: settings.facilities_heading_en ?? '',
     facilities_intro_ar: settings.facilities_intro_ar ?? '',
     facilities_intro_en: settings.facilities_intro_en ?? '',
-    hero_image_url: settings.hero_image_url ?? '',
+    hero_bg_url: hero,
     logo_url: settings.logo_url ?? '',
   }
 }
@@ -139,8 +140,8 @@ function BilingualField({
 
 const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   const [rowId, setRowId] = useState<string | number>(1)
-  const [form, setForm] = useState<FormState>(toForm(officialSettingsDefaults))
-  const [baseline, setBaseline] = useState<FormState>(toForm(officialSettingsDefaults))
+  const [form, setForm] = useState<FormState>(toForm(mapDbSiteSettings(null)))
+  const [baseline, setBaseline] = useState<FormState>(toForm(mapDbSiteSettings(null)))
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -171,7 +172,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
       if (fallback.data) row = fallback.data as SiteSettings
     }
 
-    const next = toForm(row ? mergeSettings(row) : officialSettingsDefaults)
+    const next = toForm(mapDbSiteSettings(row))
     setForm(next)
     setBaseline(next)
     if (row) setRowId(row.id)
@@ -197,27 +198,19 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   }
 
   const persistHeroUrl = async (url: string | null): Promise<void> => {
-    // Live schema uses hero_image_url; also try hero_bg_url when present on newer DBs
     const stamp = new Date().toISOString()
-    let { error: dbError } = await supabase
+    // Write both columns so website readers of either field stay in sync
+    const { error: dbError } = await supabase
       .from('site_settings')
-      .update({ hero_image_url: url, hero_bg_url: url, updated_at: stamp })
+      .update({ hero_bg_url: url, hero_image_url: url, updated_at: stamp })
       .eq('id', rowId)
-
-    if (dbError && /hero_bg_url/i.test(dbError.message)) {
-      const retry = await supabase
-        .from('site_settings')
-        .update({ hero_image_url: url, updated_at: stamp })
-        .eq('id', rowId)
-      dbError = retry.error
-    }
 
     if (dbError) {
       console.error('[hero] dbError:', dbError)
       throw new Error(
         formatUploadError(
           'database',
-          dbError.message || 'Failed to save hero background URL (check RLS on site_settings)',
+          dbError.message || 'Failed to save hero_bg_url (check RLS on site_settings)',
         ),
       )
     }
@@ -233,7 +226,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
     setUploading(true)
     setPageError(null)
     try {
-      const previous = form.hero_image_url
+      const previous = form.hero_bg_url
       let publicUrl = ''
       try {
         const uploaded = await uploadMediaFile('hero', file)
@@ -246,14 +239,14 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
         throw uploadErr
       }
 
-      setForm((prev) => ({ ...prev, hero_image_url: publicUrl }))
+      setForm((prev) => ({ ...prev, hero_bg_url: publicUrl }))
       try {
         await persistHeroUrl(publicUrl)
       } catch (dbErr) {
         console.error('[hero] dbError:', dbErr)
         throw dbErr
       }
-      setBaseline((prev) => ({ ...prev, hero_image_url: publicUrl }))
+      setBaseline((prev) => ({ ...prev, hero_bg_url: publicUrl }))
       if (previous && previous !== publicUrl) {
         try {
           await deleteMediaByPublicUrl(previous)
@@ -287,13 +280,13 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   }
 
   const handleRemoveHero = async (): Promise<void> => {
-    if (!form.hero_image_url) return
+    if (!form.hero_bg_url) return
     setUploading(true)
     try {
-      const previous = form.hero_image_url
+      const previous = form.hero_bg_url
       await persistHeroUrl(null)
-      setForm((prev) => ({ ...prev, hero_image_url: '' }))
-      setBaseline((prev) => ({ ...prev, hero_image_url: '' }))
+      setForm((prev) => ({ ...prev, hero_bg_url: '' }))
+      setBaseline((prev) => ({ ...prev, hero_bg_url: '' }))
       try {
         await deleteMediaByPublicUrl(previous)
       } catch {
@@ -331,22 +324,16 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
         vision_en: form.facilities_heading_en.trim() || null,
         mission_ar: form.facilities_intro_ar.trim() || null,
         mission_en: form.facilities_intro_en.trim() || null,
-        hero_image_url: form.hero_image_url.trim() || null,
-        hero_bg_url: form.hero_image_url.trim() || null,
+        hero_bg_url: form.hero_bg_url.trim() || null,
+        hero_image_url: form.hero_bg_url.trim() || null,
         logo_url: form.logo_url.trim() || null,
         updated_at: new Date().toISOString(),
       }
 
       const normalizedId = rowId === 1 || rowId === '1' ? 1 : rowId
       let { error } = await supabase.from('site_settings').update(payload).eq('id', rowId)
-      if (error && /hero_bg_url/i.test(error.message)) {
-        const { hero_bg_url: _ignored, ...withoutBg } = payload
-        const retry = await supabase.from('site_settings').update(withoutBg).eq('id', rowId)
-        error = retry.error
-      }
       if (error) {
-        const { hero_bg_url: _ignored, ...withoutBg } = payload
-        const upsert = await supabase.from('site_settings').upsert({ id: normalizedId, ...withoutBg })
+        const upsert = await supabase.from('site_settings').upsert({ id: normalizedId, ...payload })
         error = upsert.error
       }
       if (error) throw new Error(error.message)
@@ -358,15 +345,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
         .maybeSingle()
       if (refetchError) throw new Error(refetchError.message)
 
-      const synced = toForm(
-        mergeSettings(
-          (fresh as SiteSettings | null) ?? {
-            ...officialSettingsDefaults,
-            ...payload,
-            id: normalizedId,
-          },
-        ),
-      )
+      const synced = toForm(mapDbSiteSettings((fresh as SiteSettings | null) ?? { id: normalizedId, ...payload }))
       setForm(synced)
       setBaseline(synced)
       onToast({ type: 'success', message: dict.saved })
@@ -427,16 +406,16 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
           <SectionCard title={`${dict.sectionHero} / Hero Background`}>
             <div className="mb-2 grid gap-4 lg:grid-cols-2">
               <div className="overflow-hidden rounded-xl border border-[var(--glass-border)] bg-[var(--bg-deep)]">
-                {form.hero_image_url ? (
+                {form.hero_bg_url ? (
                   <SafeImage
-                    src={withCacheBust(form.hero_image_url)}
+                    src={withCacheBust(form.hero_bg_url)}
                     alt={dict.heroPreview}
                     className="aspect-[16/9] w-full object-cover"
                     fallbackClassName="aspect-[16/9] w-full"
                   />
                 ) : (
                   <div className="flex aspect-[16/9] items-center justify-center text-sm text-[var(--text-muted)]">
-                    {dict.heroImage} (hero_image_url)
+                    {dict.heroImage} (hero_bg_url)
                   </div>
                 )}
               </div>
@@ -471,7 +450,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                   <ImagePlus size={15} />
                   {uploading ? dict.uploading : dict.upload}
                 </label>
-                {form.hero_image_url ? (
+                {form.hero_bg_url ? (
                   <button
                     type="button"
                     onClick={(e) => {

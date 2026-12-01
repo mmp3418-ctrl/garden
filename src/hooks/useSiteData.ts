@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { officialSettingsDefaults, OFFICIAL_FACILITIES } from '../data/officialContent'
 import { fetchGalleryItems } from '../lib/galleryApi'
 import { supabase } from '../lib/supabase'
 import type { GalleryItem, ServiceRow, SiteSettings } from '../types'
-import { mergeSettings } from '../utils/siteSettings'
+import { mapDbSiteSettings } from '../utils/siteSettings'
 
 export interface SiteData {
   settings: SiteSettings
@@ -17,19 +16,6 @@ interface SiteDataState extends SiteData {
   refresh: () => Promise<void>
 }
 
-const seedServices: ServiceRow[] = OFFICIAL_FACILITIES.map((item, index) => ({
-  id: `seed-${index + 1}`,
-  title_ar: item.title_ar,
-  title_en: item.title_en,
-  description_ar: item.description_ar,
-  description_en: item.description_en,
-  icon_name: item.icon_name,
-  image_url: null,
-  category: item.category ?? 'recreation',
-  sort_order: item.sort_order,
-  created_at: new Date().toISOString(),
-}))
-
 async function fetchSiteData(): Promise<SiteData> {
   const [settingsRes, servicesRes, gallery] = await Promise.all([
     supabase.from('site_settings').select('*').eq('id', 1).maybeSingle(),
@@ -40,6 +26,9 @@ async function fetchSiteData(): Promise<SiteData> {
     }),
   ])
 
+  if (settingsRes.error) throw new Error(settingsRes.error.message)
+  if (servicesRes.error) throw new Error(servicesRes.error.message)
+
   let settingsRow = settingsRes.data as SiteSettings | null
   if (!settingsRow) {
     const fallback = await supabase
@@ -48,22 +37,21 @@ async function fetchSiteData(): Promise<SiteData> {
       .order('id', { ascending: true })
       .limit(1)
       .maybeSingle()
+    if (fallback.error) throw new Error(fallback.error.message)
     settingsRow = (fallback.data as SiteSettings | null) ?? null
   }
 
-  const settings = mergeSettings(settingsRow)
-  const services =
-    !servicesRes.error && Array.isArray(servicesRes.data) && servicesRes.data.length > 0
-      ? (servicesRes.data as ServiceRow[])
-      : seedServices
-
-  return { settings, services, gallery }
+  return {
+    settings: mapDbSiteSettings(settingsRow),
+    services: (servicesRes.data as ServiceRow[]) ?? [],
+    gallery,
+  }
 }
 
 export function useSiteData(): SiteDataState {
   const [data, setData] = useState<SiteData>({
-    settings: mergeSettings(officialSettingsDefaults),
-    services: seedServices,
+    settings: mapDbSiteSettings(null),
+    services: [],
     gallery: [],
   })
   const [loading, setLoading] = useState(true)
@@ -75,10 +63,10 @@ export function useSiteData(): SiteDataState {
     try {
       setData(await fetchSiteData())
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load site data')
+      setError(err instanceof Error ? err.message : 'Failed to load site data from Supabase')
       setData({
-        settings: mergeSettings(officialSettingsDefaults),
-        services: seedServices,
+        settings: mapDbSiteSettings(null),
+        services: [],
         gallery: [],
       })
     } finally {
@@ -99,8 +87,10 @@ export function useSiteData(): SiteDataState {
       .channel('garden_city_live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'services' }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'facilities' }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery' }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_items' }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'management_contacts' }, onChange)
       .subscribe()
 
     const onFocus = (): void => {
