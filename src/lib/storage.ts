@@ -12,13 +12,7 @@ export type UploadFailureKind = 'storage' | 'database' | 'config' | 'unknown'
 
 export function formatUploadError(kind: UploadFailureKind, message: string): string {
   const label =
-    kind === 'storage'
-      ? 'Storage'
-      : kind === 'database'
-        ? 'Database'
-        : kind === 'config'
-          ? 'Missing Env Variable'
-          : 'Error'
+    kind === 'storage' ? 'Storage' : kind === 'database' ? 'Database' : 'Error'
   return `[${label}] ${message}`
 }
 

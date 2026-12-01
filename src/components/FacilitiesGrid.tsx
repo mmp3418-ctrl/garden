@@ -8,17 +8,12 @@ interface FacilitiesGridProps {
   items: Array<
     Pick<
       ServiceRow,
-      'id' | 'title_ar' | 'title_en' | 'description_ar' | 'description_en' | 'icon_name' | 'category'
+      'id' | 'title_ar' | 'title_en' | 'description_ar' | 'description_en' | 'icon' | 'is_active'
     >
   >
   heading?: string
   intro?: string
   compact?: boolean
-}
-
-function isFacilityRow(row: FacilitiesGridProps['items'][number]): boolean {
-  const value = (row.category ?? '').trim().toLowerCase()
-  return value === 'recreation' || value === '' || value === 'null'
 }
 
 const FacilitiesGrid: FC<FacilitiesGridProps> = ({
@@ -28,7 +23,7 @@ const FacilitiesGrid: FC<FacilitiesGridProps> = ({
   compact = false,
 }) => {
   const { language } = useLanguage()
-  const facilities = items.filter(isFacilityRow)
+  const facilities = items.filter((row) => row.is_active ?? true)
 
   if (facilities.length === 0) return null
 
@@ -38,7 +33,11 @@ const FacilitiesGrid: FC<FacilitiesGridProps> = ({
         {(heading || intro) && (
           <div className={`mx-auto max-w-3xl text-center ${compact ? 'mb-4' : 'mb-10'}`}>
             {heading ? (
-              <h2 className={`font-extrabold text-[var(--text-primary)] ${compact ? 'text-lg' : 'text-2xl sm:text-3xl'}`}>
+              <h2
+                className={`font-extrabold text-[var(--text-primary)] ${
+                  compact ? 'text-lg' : 'text-2xl sm:text-3xl'
+                }`}
+              >
                 {heading}
               </h2>
             ) : null}
@@ -71,7 +70,7 @@ const FacilitiesGrid: FC<FacilitiesGridProps> = ({
               >
                 <div className="icon-badge mb-3 inline-flex rounded-2xl p-3 transition group-hover:scale-105">
                   <ServiceIcon
-                    name={item.icon_name}
+                    name={item.icon}
                     className={compact ? 'h-5 w-5' : 'h-6 w-6'}
                   />
                 </div>

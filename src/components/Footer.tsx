@@ -9,9 +9,9 @@ import BrandLogo from './BrandLogo'
 const Footer: FC = () => {
   const { language } = useLanguage()
   const t = getPublicCopy(language)
-  const { settings } = useSite()
+  useSite()
   const year = new Date().getFullYear()
-  const email = settings.email?.trim() || 'info@garden-city.com.ly'
+  const email = 'info@garden-city.com.ly'
 
   return (
     <footer className="border-t border-[var(--glass-border)] bg-[var(--bg-elevated)]/80">

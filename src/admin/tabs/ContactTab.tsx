@@ -14,20 +14,22 @@ interface Props {
 
 type ContactForm = {
   id?: string
-  name_ar: string
-  name_en: string
-  role_ar: string
-  role_en: string
-  phone: string
+  label_ar: string
+  label_en: string
+  type: string
+  value: string
+  is_active: boolean
   sort_order: number
 }
 
+const CONTACT_TYPES = ['phone', 'whatsapp', 'email', 'address', 'map', 'social', 'other'] as const
+
 const emptyForm = (sortOrder: number): ContactForm => ({
-  name_ar: '',
-  name_en: '',
-  role_ar: '',
-  role_en: '',
-  phone: '',
+  label_ar: '',
+  label_en: '',
+  type: 'phone',
+  value: '',
+  is_active: true,
   sort_order: sortOrder,
 })
 
@@ -42,7 +44,7 @@ const ContactTab: FC<Props> = ({ dict, onToast, onSaved }) => {
     setLoading(true)
     const { data, error } = await supabase
       .from('management_contacts')
-      .select('*')
+      .select('id, label_ar, label_en, type, value, is_active, sort_order, created_at')
       .order('sort_order', { ascending: true })
 
     if (error) {
@@ -60,18 +62,18 @@ const ContactTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   }, [])
 
   const persist = async (form: ContactForm): Promise<void> => {
-    if (!form.name_ar.trim() || !form.name_en.trim()) {
+    if (!form.label_ar.trim() || !form.label_en.trim() || !form.value.trim()) {
       onToast({ type: 'error', message: dict.error })
       return
     }
     setSaving(true)
     try {
       const payload = {
-        name_ar: form.name_ar.trim(),
-        name_en: form.name_en.trim(),
-        role_ar: form.role_ar.trim() || null,
-        role_en: form.role_en.trim() || null,
-        phone: form.phone.trim() || null,
+        label_ar: form.label_ar.trim(),
+        label_en: form.label_en.trim(),
+        type: form.type.trim() || 'other',
+        value: form.value.trim(),
+        is_active: form.is_active,
         sort_order: Number(form.sort_order) || 0,
       }
       const result = form.id
@@ -128,25 +130,24 @@ const ContactTab: FC<Props> = ({ dict, onToast, onSaved }) => {
 
       {items.length === 0 ? (
         <div className="glass rounded-2xl p-8 text-center text-sm text-[var(--text-muted)]">
-          {dict.tabs.contact.includes('وسائل')
-            ? 'لا توجد جهات اتصال بعد — أضف جهة من الإدارة'
-            : 'No management contacts yet — add a contact'}
+          No contact channels yet
         </div>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {items.map((item) => (
             <li key={item.id} className="glass rounded-2xl p-4 sm:p-5">
               <p className="font-semibold" dir="rtl">
-                {item.name_ar}
+                {item.label_ar}
               </p>
               <p className="text-sm text-[var(--text-muted)]" dir="ltr">
-                {item.name_en}
+                {item.label_en}
               </p>
-              <p className="mt-2 text-sm text-sky">
-                {(item.role_ar || item.role_en || '').trim() || '—'}
+              <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-sky">
+                {item.type}
+                {(item.is_active ?? true) ? '' : ' · inactive'}
               </p>
-              <p className="mt-1 text-sm" dir="ltr">
-                {item.phone || '—'}
+              <p className="mt-1 text-sm break-all" dir="ltr">
+                {item.value}
               </p>
               <div className="mt-4 flex gap-2">
                 <button
@@ -154,11 +155,11 @@ const ContactTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                   onClick={() =>
                     setDrawer({
                       id: item.id,
-                      name_ar: item.name_ar,
-                      name_en: item.name_en,
-                      role_ar: item.role_ar ?? '',
-                      role_en: item.role_en ?? '',
-                      phone: item.phone ?? '',
+                      label_ar: item.label_ar,
+                      label_en: item.label_en,
+                      type: item.type || 'phone',
+                      value: item.value,
+                      is_active: item.is_active ?? true,
                       sort_order: item.sort_order ?? 0,
                     })
                   }
@@ -201,37 +202,50 @@ const ContactTab: FC<Props> = ({ dict, onToast, onSaved }) => {
             </div>
             <div className="grid gap-4">
               <AdminInput
-                label="الاسم / AR"
-                value={drawer.name_ar}
-                onChange={(e) => setDrawer({ ...drawer, name_ar: e.target.value })}
+                label="التسمية / AR"
+                value={drawer.label_ar}
+                onChange={(e) => setDrawer({ ...drawer, label_ar: e.target.value })}
                 dir="rtl"
                 required
               />
               <AdminInput
-                label="Name / EN"
-                value={drawer.name_en}
-                onChange={(e) => setDrawer({ ...drawer, name_en: e.target.value })}
+                label="Label / EN"
+                value={drawer.label_en}
+                onChange={(e) => setDrawer({ ...drawer, label_en: e.target.value })}
                 dir="ltr"
                 required
               />
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
+                  type
+                </span>
+                <select
+                  value={drawer.type}
+                  onChange={(e) => setDrawer({ ...drawer, type: e.target.value })}
+                  className="w-full min-h-11 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3.5 text-sm outline-none"
+                >
+                  {CONTACT_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <AdminInput
-                label="المسمى / AR"
-                value={drawer.role_ar}
-                onChange={(e) => setDrawer({ ...drawer, role_ar: e.target.value })}
-                dir="rtl"
-              />
-              <AdminInput
-                label="Role / EN"
-                value={drawer.role_en}
-                onChange={(e) => setDrawer({ ...drawer, role_en: e.target.value })}
+                label="value"
+                value={drawer.value}
+                onChange={(e) => setDrawer({ ...drawer, value: e.target.value })}
                 dir="ltr"
+                required
               />
-              <AdminInput
-                label="Phone"
-                value={drawer.phone}
-                onChange={(e) => setDrawer({ ...drawer, phone: e.target.value })}
-                dir="ltr"
-              />
+              <label className="flex min-h-[44px] items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={drawer.is_active}
+                  onChange={(e) => setDrawer({ ...drawer, is_active: e.target.checked })}
+                />
+                Active / is_active
+              </label>
             </div>
             <button
               type="submit"

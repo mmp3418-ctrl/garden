@@ -55,8 +55,8 @@ function persistSession(session: AdminSession | null): void {
 
 /**
  * Accepts:
- * 1) Built-in / env defaults (`admin` / `20262026`)
- * 2) Credentials stored in Supabase `admin_credentials` (id = 1)
+ * 1) Built-in defaults (`admin` / `20262026`)
+ * 2) Credentials stored in Supabase `public.admin_credentials`
  */
 async function verifyCredentials(username: string, password: string): Promise<boolean> {
   const user = username.trim()
@@ -70,15 +70,27 @@ async function verifyCredentials(username: string, password: string): Promise<bo
     const { data, error } = await supabase
       .from('admin_credentials')
       .select('username, password')
-      .eq('id', 1)
+      .eq('username', user)
       .maybeSingle()
 
     if (!error && data) {
-      const dbUser = String((data as { username?: string }).username ?? '').trim()
       const dbPass = String((data as { password?: string }).password ?? '')
-      if (dbUser && dbPass && dbUser === user && dbPass === pass) {
-        return true
-      }
+      if (dbPass && dbPass === pass) return true
+    }
+
+    // Fallback: first credentials row (single-admin setups)
+    const fallback = await supabase
+      .from('admin_credentials')
+      .select('username, password')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (!fallback.error && fallback.data) {
+      const row = fallback.data as { username?: string; password?: string }
+      const dbUser = String(row.username ?? '').trim()
+      const dbPass = String(row.password ?? '')
+      if (dbUser && dbPass && dbUser === user && dbPass === pass) return true
     }
   } catch {
     /* ignore — defaults already checked above */
@@ -88,7 +100,6 @@ async function verifyCredentials(username: string, password: string): Promise<bo
 }
 
 export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  // Restore immediately so reload keeps the dashboard (no login flash)
   const [session, setSession] = useState<AdminSession | null>(() => readStoredSession())
   const [loading, setLoading] = useState(true)
 
@@ -125,7 +136,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   const value = useMemo(
     () => ({ session, loading, signIn, signOut }),
-    [session, loading, signIn, signOut],
+    [loading, session, signIn, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

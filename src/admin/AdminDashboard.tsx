@@ -18,7 +18,6 @@ import { useLanguage } from '../context/LanguageContext'
 import { BRAND_NAME } from '../data/content'
 import { countGalleryItems } from '../lib/galleryApi'
 import { supabase } from '../lib/supabase'
-import type { ServiceRow } from '../types'
 import { withCacheBust } from '../utils/mediaUrl'
 import AdminLogin from './AdminLogin'
 import AdminToast, { type ToastState } from './components/AdminToast'
@@ -41,11 +40,6 @@ const tabs: Array<{ id: TabId; icon: typeof Settings2 }> = [
   { id: 'contact', icon: MapPin },
   { id: 'inbox', icon: MessageSquare },
 ]
-
-function isService(row: ServiceRow): boolean {
-  const value = (row.category ?? '').trim().toLowerCase()
-  return value === 'service' || value === 'service_inactive'
-}
 
 const AdminDashboard: FC = () => {
   const { language } = useLanguage()
@@ -72,7 +66,7 @@ const AdminDashboard: FC = () => {
     const [facilitiesRes, servicesRes, galleryCountRes, messagesRes, settingsRes] =
       await Promise.all([
         supabase.from('facilities').select('id', { count: 'exact', head: true }),
-        supabase.from('services').select('id, category'),
+        supabase.from('services').select('id', { count: 'exact', head: true }),
         countGalleryItems().catch((err) => {
           console.error('[admin] gallery count failed:', err)
           return 0
@@ -81,12 +75,16 @@ const AdminDashboard: FC = () => {
           .from('contact_messages')
           .select('id', { count: 'exact', head: true })
           .eq('is_read', false),
-        supabase.from('site_settings').select('updated_at, logo_url').eq('id', 1).maybeSingle(),
+        supabase
+          .from('site_settings')
+          .select('updated_at, logo_url')
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
       ])
 
-    const rows = (servicesRes.data as ServiceRow[] | null) ?? []
     setFacilities(facilitiesRes.count ?? 0)
-    setServicesCount(rows.filter(isService).length)
+    setServicesCount(servicesRes.count ?? 0)
     setGalleryCount(galleryCountRes)
     setUnread(messagesRes.count ?? 0)
     const row = settingsRes.data as { updated_at?: string; logo_url?: string | null } | null

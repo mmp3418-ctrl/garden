@@ -18,8 +18,20 @@ interface SiteDataState extends SiteData {
 
 async function fetchSiteData(): Promise<SiteData> {
   const [settingsRes, servicesRes, gallery] = await Promise.all([
-    supabase.from('site_settings').select('*').eq('id', 1).maybeSingle(),
-    supabase.from('services').select('*').order('sort_order', { ascending: true }),
+    supabase
+      .from('site_settings')
+      .select(
+        'id, site_name, logo_url, hero_title_ar, hero_title_en, hero_subtitle_ar, hero_subtitle_en, hero_bg_url, about_title_ar, about_title_en, about_text_ar, about_text_en, updated_at',
+      )
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('services')
+      .select(
+        'id, title_ar, title_en, description_ar, description_en, icon, image_url, is_active, sort_order, created_at',
+      )
+      .order('sort_order', { ascending: true }),
     fetchGalleryItems().catch((err) => {
       console.error('[site] gallery fetch failed:', err)
       return [] as GalleryItem[]
@@ -29,20 +41,8 @@ async function fetchSiteData(): Promise<SiteData> {
   if (settingsRes.error) throw new Error(settingsRes.error.message)
   if (servicesRes.error) throw new Error(servicesRes.error.message)
 
-  let settingsRow = settingsRes.data as SiteSettings | null
-  if (!settingsRow) {
-    const fallback = await supabase
-      .from('site_settings')
-      .select('*')
-      .order('id', { ascending: true })
-      .limit(1)
-      .maybeSingle()
-    if (fallback.error) throw new Error(fallback.error.message)
-    settingsRow = (fallback.data as SiteSettings | null) ?? null
-  }
-
   return {
-    settings: mapDbSiteSettings(settingsRow),
+    settings: mapDbSiteSettings((settingsRes.data as SiteSettings | null) ?? null),
     services: (servicesRes.data as ServiceRow[]) ?? [],
     gallery,
   }

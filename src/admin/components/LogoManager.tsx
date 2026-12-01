@@ -24,54 +24,33 @@ interface LogoManagerProps {
 }
 
 async function persistLogoUrl(rowId: string | number, url: string | null): Promise<string | null> {
+  if (rowId === '' || rowId == null) {
+    throw new Error(formatUploadError('database', 'No site_settings row loaded'))
+  }
   const stamp = new Date().toISOString()
-  const id = rowId === 1 || rowId === '1' ? 1 : rowId
   const payload = { logo_url: url, updated_at: stamp }
 
   const { data: updated, error: updateError } = await supabase
     .from('site_settings')
     .update(payload)
-    .eq('id', id)
+    .eq('id', rowId)
     .select('logo_url')
     .maybeSingle()
 
   if (updateError) {
     console.error('[logo] dbError update:', updateError)
-    const { data: upserted, error: upsertError } = await supabase
-      .from('site_settings')
-      .upsert({ id, ...payload })
-      .select('logo_url')
-      .single()
-
-    if (upsertError) {
-      console.error('[logo] dbError upsert:', upsertError)
-      throw new Error(
-        formatUploadError(
-          'database',
-          upsertError.message || 'Failed to save logo_url (check RLS on site_settings)',
-        ),
-      )
-    }
-
-    return (upserted as { logo_url?: string | null } | null)?.logo_url?.trim() || null
+    throw new Error(
+      formatUploadError(
+        'database',
+        updateError.message || 'Failed to save logo_url (check RLS on site_settings)',
+      ),
+    )
   }
 
   if (!updated && url !== null) {
-    const { data: upserted, error: upsertError } = await supabase
-      .from('site_settings')
-      .upsert({ id, ...payload })
-      .select('logo_url')
-      .single()
-
-    if (upsertError) {
-      throw new Error(
-        formatUploadError(
-          'database',
-          upsertError.message || 'Failed to save logo_url (no site_settings row)',
-        ),
-      )
-    }
-    return (upserted as { logo_url?: string | null } | null)?.logo_url?.trim() || null
+    throw new Error(
+      formatUploadError('database', 'Failed to save logo_url (no matching site_settings row)'),
+    )
   }
 
   return (updated as { logo_url?: string | null } | null)?.logo_url?.trim() || null

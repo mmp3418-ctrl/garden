@@ -11,15 +11,11 @@ export interface PreviewContent {
   hero_title_en: string
   hero_subtitle_ar: string
   hero_subtitle_en: string
-  main_heading_ar: string
-  main_heading_en: string
-  complex_overview_ar: string
-  complex_overview_en: string
-  facilities_heading_ar: string
-  facilities_heading_en: string
-  facilities_intro_ar: string
-  facilities_intro_en: string
-  hero_image_url: string
+  about_title_ar: string
+  about_title_en: string
+  about_text_ar: string
+  about_text_en: string
+  hero_bg_url: string
 }
 
 interface LivePreviewProps {
@@ -35,9 +31,9 @@ interface LivePreviewProps {
       | 'title_en'
       | 'description_ar'
       | 'description_en'
-      | 'icon_name'
+      | 'icon'
       | 'sort_order'
-      | 'category'
+      | 'is_active'
     >
   >
 }
@@ -54,10 +50,8 @@ const LivePreview: FC<LivePreviewProps> = ({
 
   const heroTitle = pick(content.hero_title_ar, content.hero_title_en)
   const heroSubtitle = pick(content.hero_subtitle_ar, content.hero_subtitle_en)
-  const mainHeading = pick(content.main_heading_ar, content.main_heading_en)
-  const overview = pick(content.complex_overview_ar, content.complex_overview_en)
-  const facilitiesHeading = pick(content.facilities_heading_ar, content.facilities_heading_en)
-  const facilitiesIntro = pick(content.facilities_intro_ar, content.facilities_intro_en)
+  const aboutTitle = pick(content.about_title_ar, content.about_title_en)
+  const aboutText = pick(content.about_text_ar, content.about_text_en)
 
   return (
     <div className="glass sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-2xl p-4 sm:p-5">
@@ -87,9 +81,9 @@ const LivePreview: FC<LivePreviewProps> = ({
 
       <div dir={isAr ? 'rtl' : 'ltr'} className="space-y-4 text-start">
         <div className="relative overflow-hidden rounded-2xl bg-hero-gradient">
-          {content.hero_image_url ? (
+          {content.hero_bg_url ? (
             <SafeImage
-              src={content.hero_image_url}
+              src={content.hero_bg_url}
               alt=""
               className="absolute inset-0 h-full w-full object-cover opacity-60"
               fallbackClassName="absolute inset-0"
@@ -113,17 +107,12 @@ const LivePreview: FC<LivePreviewProps> = ({
           <p className="mb-1 font-display text-[11px] font-semibold text-sky" dir="ltr">
             {BRAND_NAME}
           </p>
-          <h4 className="text-sm font-extrabold text-[var(--text-primary)]">{mainHeading || '—'}</h4>
-          <p className="mt-2 text-xs leading-6 text-[var(--text-secondary)]">{overview || '—'}</p>
+          <h4 className="text-sm font-extrabold text-[var(--text-primary)]">{aboutTitle || '—'}</h4>
+          <p className="mt-2 text-xs leading-6 text-[var(--text-secondary)]">{aboutText || '—'}</p>
         </article>
 
         <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] p-4">
-          <FacilitiesGrid
-            compact
-            items={services}
-            heading={facilitiesHeading || '—'}
-            intro={facilitiesIntro || '—'}
-          />
+          <FacilitiesGrid items={services} compact />
         </div>
       </div>
     </div>

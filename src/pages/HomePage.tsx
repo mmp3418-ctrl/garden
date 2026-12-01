@@ -1,4 +1,4 @@
-import { Building2, Camera, Mail, MapPin, Phone } from 'lucide-react'
+import { Building2, Camera } from 'lucide-react'
 import type { FC } from 'react'
 import FacilitiesGrid from '../components/FacilitiesGrid'
 import Footer from '../components/Footer'
@@ -8,8 +8,7 @@ import { SiteDataProvider, useSite } from '../context/SiteDataContext'
 import { useLanguage } from '../context/LanguageContext'
 import { BRAND_NAME } from '../data/content'
 import { useFavicon } from '../hooks/useFavicon'
-import { toMapEmbedUrl } from '../utils/map'
-import { pickLocale, toTelHref } from '../utils/locale'
+import { pickLocale } from '../utils/locale'
 import { withCacheBust } from '../utils/mediaUrl'
 
 const HomeContent: FC = () => {
@@ -19,29 +18,19 @@ const HomeContent: FC = () => {
 
   const heroTitle = pickLocale(language, settings.hero_title_ar, settings.hero_title_en)
   const heroSubtitle = pickLocale(language, settings.hero_subtitle_ar, settings.hero_subtitle_en)
-  const mainHeading = pickLocale(language, settings.main_heading_ar, settings.main_heading_en)
-  const overview = pickLocale(language, settings.complex_overview_ar, settings.complex_overview_en)
-  const facilitiesHeading = pickLocale(
-    language,
-    settings.facilities_heading_ar,
-    settings.facilities_heading_en,
-  )
-  const facilitiesIntro = pickLocale(
-    language,
-    settings.facilities_intro_ar,
-    settings.facilities_intro_en,
-  )
-  const address = pickLocale(language, settings.address_ar, settings.address_en)
-  const phone = settings.phone?.trim() || ''
-  const email = settings.email?.trim() || 'info@garden-city.com.ly'
-  const heroImage = settings.hero_image_url?.trim() || null
+  const aboutTitle = pickLocale(language, settings.about_title_ar, settings.about_title_en)
+  const aboutText = pickLocale(language, settings.about_text_ar, settings.about_text_en)
+  const heroImage = settings.hero_bg_url?.trim() || null
   const galleryItems = gallery.filter((item) => item.image_url?.trim())
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-page text-primary">
       <Navbar />
       <main>
-        <section id="home" className="relative flex min-h-dvh items-end pb-16 pt-28 md:items-center md:pb-24">
+        <section
+          id="home"
+          className="relative flex min-h-dvh items-end pb-16 pt-28 md:items-center md:pb-24"
+        >
           <div className="absolute inset-0 bg-hero-gradient" />
           {heroImage ? (
             <SafeImage
@@ -54,10 +43,12 @@ const HomeContent: FC = () => {
           <div className="absolute inset-0 bg-gradient-to-b from-[#162819]/35 via-[#162819]/55 to-[#162819]/92" />
           <div className="relative container-site w-full">
             <p className="mb-3 font-display text-sm font-semibold text-sky" dir="ltr">
-              {BRAND_NAME}
+              {settings.site_name || BRAND_NAME}
             </p>
             <h1 className="max-w-4xl text-3xl font-extrabold text-white sm:text-5xl">{heroTitle}</h1>
-            <p className="mt-5 max-w-2xl text-sm leading-8 text-white/85 sm:text-base">{heroSubtitle}</p>
+            <p className="mt-5 max-w-2xl text-sm leading-8 text-white/85 sm:text-base">
+              {heroSubtitle}
+            </p>
           </div>
         </section>
 
@@ -68,94 +59,38 @@ const HomeContent: FC = () => {
                 <Building2 size={18} />
               </div>
               <p className="mb-2 font-display text-sm font-semibold text-sky" dir="ltr">
-                {BRAND_NAME}
+                {settings.site_name || BRAND_NAME}
               </p>
-              <h2 className="text-2xl font-extrabold sm:text-3xl">{mainHeading}</h2>
-              <p className="mt-4 text-sm leading-8 text-[var(--text-secondary)] sm:text-base">{overview}</p>
+              <h2 className="text-2xl font-extrabold sm:text-3xl">{aboutTitle}</h2>
+              <p className="mt-4 text-sm leading-8 text-[var(--text-secondary)] sm:text-base">
+                {aboutText}
+              </p>
             </article>
           </div>
         </section>
 
-        <FacilitiesGrid
-          items={services}
-          heading={facilitiesHeading}
-          intro={facilitiesIntro}
-        />
+        <FacilitiesGrid items={services} />
 
         <section id="gallery" className="section-pad">
           <div className="container-site">
-            <h2 className="text-center text-2xl font-extrabold sm:text-3xl">
-              {language === 'ar' ? 'معرض الصور' : 'Gallery'}
-            </h2>
-            <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {(galleryItems.length > 0
-                ? galleryItems.map((item) => ({ key: item.id, src: item.image_url }))
-                : Array.from({ length: 3 }, (_, index) => ({
-                    key: `empty-${index}`,
-                    src: null as string | null,
-                  }))
-              ).map((item) => (
-                <li
-                  key={item.key}
-                  className="aspect-[4/3] overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]"
-                >
-                  {item.src ? (
-                    <SafeImage
-                      src={withCacheBust(item.src, item.key)}
-                      alt=""
-                      className="h-full w-full object-cover"
-                      fallbackClassName="h-full w-full"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <Camera className="text-sky/70" size={28} />
-                    </div>
-                  )}
+            <div className="mb-8 flex items-center gap-3">
+              <div className="icon-badge inline-flex rounded-xl p-2.5">
+                <Camera size={18} />
+              </div>
+              <h2 className="text-2xl font-extrabold sm:text-3xl">Gallery</h2>
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {galleryItems.map((item) => (
+                <li key={item.id} className="overflow-hidden rounded-2xl">
+                  <SafeImage
+                    src={withCacheBust(item.image_url || '')}
+                    alt={item.title || ''}
+                    className="aspect-[4/3] w-full object-cover"
+                    fallbackClassName="aspect-[4/3] w-full"
+                  />
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-
-        <section id="contact" className="section-pad">
-          <div className="container-site space-y-6">
-            <h2 className="text-center text-2xl font-extrabold sm:text-3xl">
-              {language === 'ar' ? 'تواصل معنا' : 'Contact'}
-            </h2>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="glass-card rounded-2xl p-5">
-                <MapPin className="mb-3 text-sky" size={18} />
-                <p className="text-sm font-semibold">{address}</p>
-              </div>
-              <div className="glass-card rounded-2xl p-5">
-                <Phone className="mb-3 text-sky" size={18} />
-                <a href={toTelHref(phone)} className="text-sm font-semibold hover:text-sky" dir="ltr">
-                  {phone}
-                </a>
-              </div>
-              <div className="glass-card rounded-2xl p-5">
-                <Mail className="mb-3 text-sky" size={18} />
-                <a
-                  href={`mailto:${email}`}
-                  className="break-all text-sm font-semibold hover:text-sky"
-                  dir="ltr"
-                >
-                  {email}
-                </a>
-              </div>
-            </div>
-            <div className="overflow-hidden rounded-2xl border border-[var(--glass-border)]">
-              <div className="relative aspect-[16/10] bg-[var(--bg-deep)]">
-                <iframe
-                  title="Map"
-                  src={toMapEmbedUrl(settings.map_url)}
-                  className="absolute inset-0 h-full w-full border-0"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  allowFullScreen
-                />
-              </div>
-            </div>
           </div>
         </section>
       </main>

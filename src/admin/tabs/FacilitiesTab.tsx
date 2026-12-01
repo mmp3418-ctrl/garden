@@ -1,6 +1,8 @@
 import {
   ArrowDown,
   ArrowUp,
+  ImagePlus,
+  Loader2,
   Pencil,
   Plus,
   Power,
@@ -8,12 +10,15 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useEffect, useState, type FC, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FC, type FormEvent } from 'react'
+import SafeImage from '../../components/SafeImage'
 import ServiceIcon, { SERVICE_ICON_OPTIONS } from '../../components/ServiceIcon'
 import { OFFICIAL_FACILITIES } from '../../data/officialContent'
+import { deleteMediaByPublicUrl, resetFileInput, uploadImageToSupabase } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import type { FacilityRow } from '../../types'
-import { AdminInput } from '../components/AdminField'
+import { withCacheBust } from '../../utils/mediaUrl'
+import { AdminInput, AdminTextarea } from '../components/AdminField'
 import type { ToastState } from '../components/AdminToast'
 import type { AdminDictionary } from '../i18n'
 
@@ -27,7 +32,10 @@ type ItemForm = {
   id?: string
   name_ar: string
   name_en: string
+  description_ar: string
+  description_en: string
   icon: string
+  image_url: string
   is_active: boolean
   sort_order: number
 }
@@ -35,7 +43,10 @@ type ItemForm = {
 const emptyForm = (sortOrder: number): ItemForm => ({
   name_ar: '',
   name_en: '',
+  description_ar: '',
+  description_en: '',
   icon: 'Sparkles',
+  image_url: '',
   is_active: true,
   sort_order: sortOrder,
 })
@@ -47,12 +58,16 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
   const [saving, setSaving] = useState(false)
   const [seeding, setSeeding] = useState(false)
   const [drawer, setDrawer] = useState<ItemForm | null>(null)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const imageInputRef = useRef<HTMLInputElement>(null)
 
   const load = async (): Promise<void> => {
     setLoading(true)
     const { data, error } = await supabase
       .from('facilities')
-      .select('*')
+      .select(
+        'id, name_ar, name_en, description_ar, description_en, icon, image_url, is_active, sort_order, created_at',
+      )
       .order('sort_order', { ascending: true })
 
     if (error) {
@@ -69,6 +84,28 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const uploadImage = async (file: File): Promise<void> => {
+    if (!drawer) return
+    setUploadingImage(true)
+    try {
+      const previous = drawer.image_url
+      const { publicUrl } = await uploadImageToSupabase(file, 'facilities')
+      setDrawer({ ...drawer, image_url: publicUrl })
+      if (previous && previous !== publicUrl) {
+        try {
+          await deleteMediaByPublicUrl(previous)
+        } catch {
+          /* best-effort */
+        }
+      }
+    } catch (err) {
+      onToast({ type: 'error', message: err instanceof Error ? err.message : dict.error })
+    } finally {
+      setUploadingImage(false)
+      resetFileInput(imageInputRef.current)
+    }
+  }
+
   const persistForm = async (editing: ItemForm): Promise<void> => {
     if (!editing.name_ar.trim() || !editing.name_en.trim()) {
       onToast({ type: 'error', message: dict.error })
@@ -79,7 +116,10 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
       const payload = {
         name_ar: editing.name_ar.trim(),
         name_en: editing.name_en.trim(),
+        description_ar: editing.description_ar.trim() || null,
+        description_en: editing.description_en.trim() || null,
         icon: editing.icon || 'Sparkles',
+        image_url: editing.image_url.trim() || null,
         is_active: editing.is_active,
         sort_order: Number(editing.sort_order) || 0,
       }
@@ -159,10 +199,13 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
       }
 
       const payload = OFFICIAL_FACILITIES.map((item, index) => ({
-        name_ar: item.title_ar,
-        name_en: item.title_en,
-        icon: item.icon_name || 'Sparkles',
-        is_active: true,
+        name_ar: item.name_ar,
+        name_en: item.name_en,
+        description_ar: item.description_ar,
+        description_en: item.description_en,
+        icon: item.icon || 'Sparkles',
+        image_url: item.image_url,
+        is_active: item.is_active ?? true,
         sort_order: item.sort_order || index + 1,
       }))
 
@@ -231,9 +274,18 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
             return (
               <li key={item.id} className="glass flex flex-col rounded-2xl p-4 sm:p-5">
                 <div className="mb-4 flex items-start gap-3">
-                  <div className="icon-badge inline-flex rounded-xl p-2.5">
-                    <ServiceIcon name={item.icon} className="h-[18px] w-[18px]" />
-                  </div>
+                  {item.image_url ? (
+                    <SafeImage
+                      src={withCacheBust(item.image_url)}
+                      alt=""
+                      className="h-12 w-12 rounded-xl object-cover"
+                      fallbackClassName="h-12 w-12 rounded-xl"
+                    />
+                  ) : (
+                    <div className="icon-badge inline-flex rounded-xl p-2.5">
+                      <ServiceIcon name={item.icon} className="h-[18px] w-[18px]" />
+                    </div>
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-[var(--text-primary)]" dir="rtl">
                       {item.name_ar}
@@ -280,7 +332,10 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
                         id: item.id,
                         name_ar: item.name_ar,
                         name_en: item.name_en,
+                        description_ar: item.description_ar ?? '',
+                        description_en: item.description_en ?? '',
                         icon: item.icon || 'Sparkles',
+                        image_url: item.image_url ?? '',
                         is_active: active,
                         sort_order: item.sort_order ?? index + 1,
                       })
@@ -337,6 +392,55 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
                 dir="ltr"
                 required
               />
+              <AdminTextarea
+                label="الوصف / AR"
+                value={drawer.description_ar}
+                onChange={(e) => setDrawer({ ...drawer, description_ar: e.target.value })}
+                dir="rtl"
+                rows={3}
+              />
+              <AdminTextarea
+                label="Description / EN"
+                value={drawer.description_en}
+                onChange={(e) => setDrawer({ ...drawer, description_en: e.target.value })}
+                dir="ltr"
+                rows={3}
+              />
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
+                  image_url
+                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  {drawer.image_url ? (
+                    <SafeImage
+                      src={withCacheBust(drawer.image_url)}
+                      alt=""
+                      className="h-16 w-16 rounded-xl object-cover"
+                      fallbackClassName="h-16 w-16 rounded-xl"
+                    />
+                  ) : null}
+                  <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold">
+                    {uploadingImage ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <ImagePlus size={16} />
+                    )}
+                    {uploadingImage ? dict.uploading : dict.upload}
+                    <input
+                      ref={imageInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      disabled={uploadingImage}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                        const file = e.target.files?.[0]
+                        resetFileInput(e.currentTarget)
+                        if (file) void uploadImage(file)
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
                   {dict.iconPicker}
@@ -364,7 +468,7 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
                   checked={drawer.is_active}
                   onChange={(e) => setDrawer({ ...drawer, is_active: e.target.checked })}
                 />
-                Active
+                Active / is_active
               </label>
             </div>
             <button

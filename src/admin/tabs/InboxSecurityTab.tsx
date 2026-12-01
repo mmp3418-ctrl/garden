@@ -2,7 +2,7 @@ import { CheckCheck, Lock, Mail, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState, type FC, type FormEvent } from 'react'
 import { DEFAULT_ADMIN_USERNAME } from '../../lib/adminAuth'
 import { supabase } from '../../lib/supabase'
-import type { ContactMessage } from '../../types'
+import type { AdminCredentials, ContactMessage } from '../../types'
 import { AdminInput } from '../components/AdminField'
 import type { ToastState } from '../components/AdminToast'
 import type { AdminDictionary } from '../i18n'
@@ -20,6 +20,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
+  const [credId, setCredId] = useState<string | null>(null)
   const [username, setUsername] = useState(DEFAULT_ADMIN_USERNAME)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -28,8 +29,16 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
   const load = async (): Promise<void> => {
     setLoading(true)
     const [messagesRes, credsRes] = await Promise.all([
-      supabase.from('contact_messages').select('*').order('created_at', { ascending: false }),
-      supabase.from('admin_credentials').select('username').eq('id', 1).maybeSingle(),
+      supabase
+        .from('contact_messages')
+        .select('id, name, email, phone, subject, message, is_read, created_at')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('admin_credentials')
+        .select('id, username, updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ])
 
     if (messagesRes.error) {
@@ -40,7 +49,9 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     }
 
     if (!credsRes.error && credsRes.data) {
-      const u = String((credsRes.data as { username?: string }).username ?? '').trim()
+      const row = credsRes.data as Pick<AdminCredentials, 'id' | 'username'>
+      setCredId(row.id)
+      const u = String(row.username ?? '').trim()
       if (u) setUsername(u)
     }
 
@@ -57,10 +68,12 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     return messages.filter((m) => {
       if (filter === 'unread' && m.is_read) return false
       if (!q) return true
+      const name = (m.name || m.full_name || '').toLowerCase()
       return (
-        m.full_name.toLowerCase().includes(q) ||
+        name.includes(q) ||
         m.email.toLowerCase().includes(q) ||
         (m.phone ?? '').toLowerCase().includes(q) ||
+        (m.subject ?? '').toLowerCase().includes(q) ||
         m.message.toLowerCase().includes(q)
       )
     })
@@ -105,14 +118,30 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
 
     setSavingCreds(true)
     try {
-      const payload = {
-        id: 1,
-        username: username.trim(),
-        password,
-        updated_at: new Date().toISOString(),
+      const stamp = new Date().toISOString()
+      if (credId) {
+        const { error } = await supabase
+          .from('admin_credentials')
+          .update({
+            username: username.trim(),
+            password,
+            updated_at: stamp,
+          })
+          .eq('id', credId)
+        if (error) throw new Error(error.message)
+      } else {
+        const { data, error } = await supabase
+          .from('admin_credentials')
+          .insert({
+            username: username.trim(),
+            password,
+            updated_at: stamp,
+          })
+          .select('id')
+          .single()
+        if (error) throw new Error(error.message)
+        setCredId((data as { id: string }).id)
       }
-      const { error } = await supabase.from('admin_credentials').upsert(payload)
-      if (error) throw new Error(error.message)
       setPassword('')
       setConfirm('')
       onToast({ type: 'success', message: dict.credentialsUpdated })
@@ -131,7 +160,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="flex items-center gap-2 text-base font-bold">
             <Mail size={18} className="text-cyan" />
-            Inbox
+            Inbox · public.contact_messages
           </h3>
           <div className="flex flex-wrap gap-2">
             <button
@@ -171,6 +200,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
           <ul className="space-y-3">
             {visible.map((message) => {
               const read = Boolean(message.is_read)
+              const displayName = message.name || message.full_name || '—'
               return (
                 <li
                   key={message.id}
@@ -178,7 +208,10 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="font-bold">{message.full_name}</p>
+                      <p className="font-bold">{displayName}</p>
+                      {message.subject ? (
+                        <p className="mt-1 text-sm font-semibold text-sky">{message.subject}</p>
+                      ) : null}
                       <p className="mt-1 text-sm text-[var(--text-muted)]" dir="ltr">
                         {message.email}
                         {message.phone ? ` · ${message.phone}` : ''}
@@ -226,7 +259,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
       <form onSubmit={(e) => void handleUpdateCredentials(e)} className="glass rounded-2xl p-5 sm:p-6">
         <h3 className="mb-1 flex items-center gap-2 text-base font-bold">
           <Lock size={18} className="text-cyan" />
-          {dict.securityTitle}
+          {dict.securityTitle} · public.admin_credentials
         </h3>
         <p className="mb-4 text-sm text-[var(--text-muted)]">{dict.securityHint}</p>
         <div className="grid gap-4 md:grid-cols-2">

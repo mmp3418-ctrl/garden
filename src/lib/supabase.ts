@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 /**
  * Live, DNS-resolvable project host.
- * The string `tmwyfiskcznbwxdlfsvat` does not resolve — it is a typo of this host.
+ * Typed URL `tmwyfiskcznbwxdlfsvat` does not resolve — rewrite to this host.
  */
 const LIVE_SUPABASE_URL = 'https://tmwyfskcznbwxdfsnvat.supabase.co'
 const LIVE_SUPABASE_PUBLISHABLE_KEY =
@@ -13,7 +13,7 @@ function readEnv(name: string): string | undefined {
   return value || undefined
 }
 
-/** Rewrite known typo hostnames to the live project so Vercel misconfig still works. */
+/** Rewrite known typo hostnames so misconfigured Vercel env still works. */
 function normalizeSupabaseUrl(url: string): string {
   const cleaned = url.replace(/\/$/, '')
   if (/tmwyfiskcznbwxdlfsvat/i.test(cleaned)) return LIVE_SUPABASE_URL
@@ -40,11 +40,10 @@ export const GALLERY_BUCKET = 'gallery'
 export const LEGACY_MEDIA_BUCKET = 'media'
 export const STORAGE_BUCKETS = [MEDIA_BUCKET, GALLERY_BUCKET, LEGACY_MEDIA_BUCKET] as const
 
+/** Config is always available via hardcoded live fallbacks — never banner for "missing env". */
 export function assertSupabaseConfig(): void {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new Error(
-      '[Config] Supabase URL or publishable key is empty. Check VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.',
-    )
+    throw new Error('Supabase client is not configured.')
   }
 }
 
