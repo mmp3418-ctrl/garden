@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FC } from 'react'
 import LanguageToggle from '../components/LanguageToggle'
+import SafeImage from '../components/SafeImage'
 import ThemeToggle from '../components/ThemeToggle'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
@@ -110,11 +111,17 @@ const AdminDashboard: FC = () => {
   const brandBlock = (
     <div className="flex min-w-0 items-center gap-3">
       {logoSrc ? (
-        <img key={logoSrc} src={logoSrc} alt="" className="h-9 w-auto max-w-[88px] object-contain" />
+        <SafeImage
+          key={logoSrc}
+          src={logoSrc}
+          alt=""
+          className="h-9 w-auto max-w-[88px] object-contain"
+          fallbackClassName="h-9 w-9 rounded-xl"
+        />
       ) : (
-                <div className="icon-badge inline-flex rounded-xl p-2.5">
-                  <LayoutDashboard size={18} />
-                </div>
+        <div className="icon-badge inline-flex rounded-xl p-2.5">
+          <LayoutDashboard size={18} />
+        </div>
       )}
       <div className="min-w-0">
         <p className="truncate font-display text-sm font-semibold text-sky" dir="ltr">

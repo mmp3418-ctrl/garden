@@ -1,5 +1,6 @@
 import { Building2 } from 'lucide-react'
 import type { FC } from 'react'
+import SafeImage from '../../components/SafeImage'
 import ServiceIcon from '../../components/ServiceIcon'
 import { BRAND_NAME } from '../../data/content'
 import type { ServiceRow } from '../../types'
@@ -77,7 +78,12 @@ const LivePreview: FC<LivePreviewProps> = ({
       <div dir={isAr ? 'rtl' : 'ltr'} className="space-y-4 text-start">
         <div className="relative overflow-hidden rounded-2xl bg-hero-gradient">
           {content.hero_image_url ? (
-            <img src={content.hero_image_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />
+            <SafeImage
+              src={content.hero_image_url}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover opacity-60"
+              fallbackClassName="absolute inset-0"
+            />
           ) : null}
           <div className="relative space-y-2 p-5">
             <p className="font-display text-[11px] font-semibold text-sky" dir="ltr">

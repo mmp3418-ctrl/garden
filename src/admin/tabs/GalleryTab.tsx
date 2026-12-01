@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FC } from 'react'
+import SafeImage from '../../components/SafeImage'
 import { deleteMediaByPublicUrl, uploadMediaFile } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import type { GalleryItem } from '../../types'
@@ -319,13 +320,12 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
                       className="block h-full w-full"
                       onClick={() => item.image_url && setLightbox(item.image_url)}
                     >
-                      {src ? (
-                        <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-xs text-[var(--text-muted)]">
-                          —
-                        </div>
-                      )}
+                      <SafeImage
+                        src={src || null}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        fallbackClassName="h-full w-full"
+                      />
                     </button>
                   </div>
                   <div className="flex gap-1 p-2">

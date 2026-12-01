@@ -1,5 +1,6 @@
 import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type FC } from 'react'
+import SafeImage from '../../components/SafeImage'
 import { BRAND_NAME } from '../../data/content'
 import { deleteMediaByPublicUrl, uploadLogoFile } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
@@ -133,11 +134,12 @@ const LogoManager: FC<LogoManagerProps> = ({
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
         <div className="flex min-h-[5.5rem] w-full max-w-xs items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-navy px-4 py-3 sm:w-auto">
           {previewSrc ? (
-            <img
+            <SafeImage
               key={previewSrc}
               src={previewSrc}
               alt=""
               className="h-14 w-auto max-w-[160px] object-contain"
+              fallbackClassName="h-14 w-14 rounded-xl"
             />
           ) : (
             <span className="icon-badge inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-base font-extrabold">

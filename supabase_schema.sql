@@ -125,3 +125,30 @@ CREATE POLICY "Public manage contact_messages" ON public.contact_messages FOR AL
 
 DROP POLICY IF EXISTS "Public manage admin_credentials" ON public.admin_credentials;
 CREATE POLICY "Public manage admin_credentials" ON public.admin_credentials FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+-- Storage: public "images" bucket (create in Dashboard if insert fails)
+-- Dashboard → Storage → New bucket → name: images → Public bucket: ON
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('images', 'images', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+DROP POLICY IF EXISTS "Public read images" ON storage.objects;
+CREATE POLICY "Public read images"
+  ON storage.objects FOR SELECT TO anon, authenticated
+  USING (bucket_id = 'images');
+
+DROP POLICY IF EXISTS "Public upload images" ON storage.objects;
+CREATE POLICY "Public upload images"
+  ON storage.objects FOR INSERT TO anon, authenticated
+  WITH CHECK (bucket_id = 'images');
+
+DROP POLICY IF EXISTS "Public update images" ON storage.objects;
+CREATE POLICY "Public update images"
+  ON storage.objects FOR UPDATE TO anon, authenticated
+  USING (bucket_id = 'images')
+  WITH CHECK (bucket_id = 'images');
+
+DROP POLICY IF EXISTS "Public delete images" ON storage.objects;
+CREATE POLICY "Public delete images"
+  ON storage.objects FOR DELETE TO anon, authenticated
+  USING (bucket_id = 'images');

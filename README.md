@@ -19,6 +19,15 @@ npm run build
 npm run preview
 ```
 
+## Supabase Storage
+
+Uploads use the public Storage bucket **`images`** (paths: `logos/`, `hero/`, `gallery/`).
+
+1. Copy `.env.example` → `.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`.
+2. Run `supabase_schema.sql` in the Supabase SQL Editor (creates the `images` bucket + policies), **or** create a public bucket named `images` in Storage.
+
+Legacy `media` public URLs still render and can be deleted; new uploads prefer `images`.
+
 ## Stack
 
-React 19 · TypeScript (strict) · Vite · Tailwind CSS v4 · Lucide
+React 19 · TypeScript (strict) · Vite · Tailwind CSS v4 · Lucide · Supabase

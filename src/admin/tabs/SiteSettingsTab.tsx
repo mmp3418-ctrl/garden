@@ -10,6 +10,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react'
+import SafeImage from '../../components/SafeImage'
 import { officialSettingsDefaults, OFFICIAL_TEXT, type OfficialTextKey } from '../../data/officialContent'
 import { deleteMediaByPublicUrl, uploadMediaFile } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
@@ -374,10 +375,11 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
             <div className="mb-2 grid gap-4 lg:grid-cols-2">
               <div className="overflow-hidden rounded-xl border border-[var(--glass-border)] bg-[var(--bg-deep)]">
                 {form.hero_image_url ? (
-                  <img
+                  <SafeImage
                     src={withCacheBust(form.hero_image_url)}
                     alt={dict.heroPreview}
                     className="aspect-[16/9] w-full object-cover"
+                    fallbackClassName="aspect-[16/9] w-full"
                   />
                 ) : (
                   <div className="flex aspect-[16/9] items-center justify-center text-sm text-[var(--text-muted)]">
