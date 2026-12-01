@@ -12,12 +12,18 @@ import {
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FC } from 'react'
 import SafeImage from '../../components/SafeImage'
 import {
+  countGalleryItems,
+  deleteGalleryItem,
+  fetchGalleryItems,
+  insertGalleryItem,
+  updateGallerySortOrders,
+} from '../../lib/galleryApi'
+import {
+  deleteMediaByPublicUrl,
   formatUploadError,
   isImageFile,
-  deleteMediaByPublicUrl,
   uploadMediaFile,
 } from '../../lib/storage'
-import { supabase } from '../../lib/supabase'
 import type { GalleryItem } from '../../types'
 import { withCacheBust } from '../../utils/mediaUrl'
 import type { ToastState } from '../components/AdminToast'
@@ -43,40 +49,20 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
 
   const load = async (): Promise<void> => {
     setLoading(true)
-    let { data, error } = await supabase
-      .from('gallery_items')
-      .select('*')
-      .order('sort_order', { ascending: true })
-
-    if (error && /sort_order/i.test(error.message)) {
-      const fallback = await supabase
-        .from('gallery_items')
-        .select('*')
-        .order('created_at', { ascending: false })
-      data = fallback.data
-      error = fallback.error
-    }
-
-    if (error) {
-      console.error('[gallery] load failed:', error)
-      const message = error.message || dict.error
+    try {
+      const rows = await fetchGalleryItems()
+      setItems(rows)
+      setPageError(null)
+      setSelected(new Set())
+    } catch (err) {
+      const message = err instanceof Error ? err.message : dict.error
+      console.error('[gallery] load failed:', err)
       setPageError(message)
       onToast({ type: 'error', message })
       setItems([])
-    } else {
-      setPageError(null)
-      const rows = (data as GalleryItem[]) ?? []
-      setItems(
-        [...rows].sort((a, b) => {
-          const ao = a.sort_order ?? Number.MAX_SAFE_INTEGER
-          const bo = b.sort_order ?? Number.MAX_SAFE_INTEGER
-          if (ao !== bo) return ao - bo
-          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        }),
-      )
+    } finally {
+      setLoading(false)
     }
-    setSelected(new Set())
-    setLoading(false)
   }
 
   useEffect(() => {
@@ -93,63 +79,13 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     return () => window.removeEventListener('keydown', onKey)
   }, [lightbox])
 
-  const insertGalleryRow = async (
-    publicUrl: string,
-    sortOrder: number,
-  ): Promise<GalleryItem> => {
-    if (!publicUrl.trim()) {
-      throw new Error(formatUploadError('storage', 'Cannot insert gallery row without a public URL'))
-    }
-
-    // Minimal payload first — avoid failing on optional/missing columns
-    const basePayload: Record<string, unknown> = {
-      image_url: publicUrl,
-    }
-
-    let result = await supabase
-      .from('gallery_items')
-      .insert({ ...basePayload, sort_order: sortOrder })
-      .select('*')
-      .single()
-
-    if (result.error && /sort_order/i.test(result.error.message)) {
-      result = await supabase.from('gallery_items').insert(basePayload).select('*').single()
-    }
-
-    // Some schemas still have title/category columns with defaults; retry with nulls if needed
-    if (result.error && /null value|column/i.test(result.error.message)) {
-      result = await supabase
-        .from('gallery_items')
-        .insert({
-          image_url: publicUrl,
-          title_ar: null,
-          title_en: null,
-          category_ar: null,
-          category_en: null,
-          sort_order: sortOrder,
-        })
-        .select('*')
-        .single()
-    }
-
-    if (result.error) {
-      const dbError = result.error
-      console.error('[gallery] dbError insert failed:', dbError)
-      throw new Error(
-        formatUploadError(
-          'database',
-          dbError.message || 'Database insert failed (check RLS policies on gallery_items)',
-        ),
-      )
-    }
-
-    return result.data as GalleryItem
-  }
-
   const uploadFiles = async (files: FileList | File[]): Promise<void> => {
     const list = Array.from(files).filter(isImageFile)
     if (list.length === 0) {
-      const message = 'No valid image files selected (PNG, JPG, WebP, GIF, SVG).'
+      const message = formatUploadError(
+        'storage',
+        'No valid image files selected (PNG, JPG, WebP, GIF, SVG).',
+      )
       setPageError(message)
       onToast({ type: 'error', message })
       return
@@ -170,22 +106,22 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         const file = list[i]!
         setUploadProgress(`${i + 1} / ${list.length}`)
         try {
-          // 1) Storage upload — wait for a valid public URL
           let publicUrl = ''
           try {
             const uploaded = await uploadMediaFile('gallery', file)
             publicUrl = uploaded.publicUrl
             if (!publicUrl) {
-              throw new Error(formatUploadError('storage', `No public URL returned for ${file.name}`))
+              throw new Error(
+                formatUploadError('storage', `No public URL returned for ${file.name}`),
+              )
             }
           } catch (uploadErr) {
             console.error(`[gallery] uploadError on ${file.name}:`, uploadErr)
             throw uploadErr
           }
 
-          // 2) DB insert only after Storage succeeds
           try {
-            const row = await insertGalleryRow(publicUrl, startOrder + i)
+            const row = await insertGalleryItem(publicUrl, startOrder + i, 'gallery')
             created.push(row)
             setItems((prev) => [...prev, row])
           } catch (dbErr) {
@@ -209,6 +145,11 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         })
         onChanged?.()
         await load()
+        try {
+          await countGalleryItems()
+        } catch {
+          /* counter refresh is handled by parent onChanged */
+        }
       }
 
       if (failures.length > 0) {
@@ -235,9 +176,23 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
 
   const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
     event.preventDefault()
+    event.stopPropagation()
     setDragging(false)
     if (uploading) return
     if (event.dataTransfer.files?.length) void uploadFiles(event.dataTransfer.files)
+  }
+
+  const openFilePicker = (): void => {
+    if (uploading) return
+    const input = inputRef.current
+    if (!input) {
+      const message = 'File input is not available. Refresh the page and try again.'
+      setPageError(message)
+      onToast({ type: 'error', message })
+      return
+    }
+    input.value = ''
+    input.click()
   }
 
   const toggleSelect = (id: string): void => {
@@ -258,11 +213,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
   }
 
   const deleteOne = async (item: GalleryItem): Promise<void> => {
-    const { error } = await supabase.from('gallery_items').delete().eq('id', item.id)
-    if (error) {
-      console.error('[gallery] delete failed:', error)
-      throw new Error(error.message)
-    }
+    await deleteGalleryItem(item.id)
     if (item.image_url) {
       try {
         await deleteMediaByPublicUrl(item.image_url)
@@ -313,25 +264,18 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     const [moved] = next.splice(index, 1)
     if (!moved) return
     next.splice(target, 0, moved)
-
     setItems(next)
 
-    const results = await Promise.all(
-      next.map((item, order) =>
-        supabase.from('gallery_items').update({ sort_order: order + 1 }).eq('id', item.id),
-      ),
-    )
-    const failed = results.find((res) => res.error)
-    if (failed?.error) {
-      if (!/sort_order/i.test(failed.error.message)) {
-        console.error('[gallery] reorder failed:', failed.error)
-        onToast({ type: 'error', message: failed.error.message || dict.error })
-      }
+    try {
+      await updateGallerySortOrders(next)
+      onChanged?.()
       await load()
-      return
+    } catch (err) {
+      const message = err instanceof Error ? err.message : dict.error
+      setPageError(message)
+      onToast({ type: 'error', message })
+      await load()
     }
-    onChanged?.()
-    await load()
   }
 
   if (loading) {
@@ -340,20 +284,6 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         <div className="h-9 w-9 animate-spin rounded-full border-2 border-sky border-t-transparent" />
       </div>
     )
-  }
-
-  const openFilePicker = (): void => {
-    if (uploading) return
-    const input = inputRef.current
-    if (!input) {
-      const message = 'File input is not available. Refresh the page and try again.'
-      setPageError(message)
-      onToast({ type: 'error', message })
-      return
-    }
-    // Reset value first so selecting the same file again still fires onChange
-    input.value = ''
-    input.click()
   }
 
   return (
@@ -387,7 +317,6 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
           dragging ? 'border-sky bg-sky/10' : 'border-[var(--glass-border)]'
         } ${uploading ? 'pointer-events-none opacity-90' : 'cursor-pointer'}`}
       >
-        {/* Native file input overlay — most reliable on mobile Safari/Chrome */}
         <input
           ref={inputRef}
           id="gallery-upload-input"
@@ -411,10 +340,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         </p>
         <label
           htmlFor="gallery-upload-input"
-          onClick={(event) => {
-            // Keep label click from bubbling; input overlay still receives the gesture
-            event.stopPropagation()
-          }}
+          onClick={(event) => event.stopPropagation()}
           className={`relative z-30 inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold ${
             uploading ? 'pointer-events-none opacity-70' : 'cursor-pointer'
           }`}

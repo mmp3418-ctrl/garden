@@ -1,6 +1,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-/** Shared project credentials — used by public website + admin dashboard. */
+/**
+ * Live Supabase project.
+ * Note: `tmwyfiskcznbwxdlfsvat` does not resolve in DNS — use this verified host.
+ */
 const PROJECT_SUPABASE_URL = 'https://tmwyfskcznbwxdfsnvat.supabase.co'
 const PROJECT_SUPABASE_PUBLISHABLE_KEY =
   'sb_publishable_0xhNbRPzH1NbQfTSA89-uA_MrYnOHfq'
@@ -11,9 +14,7 @@ function readEnv(name: string): string | undefined {
 }
 
 /**
- * Prefer Vite env vars when set (Vercel / local `.env`).
- * Always falls back to the shared project URL + publishable key so
- * both the public site and admin dashboard stay connected.
+ * Prefer Vite env vars when set; always fall back to the project URL + publishable key.
  */
 export const SUPABASE_URL =
   readEnv('VITE_SUPABASE_URL') ||
@@ -27,14 +28,20 @@ export const SUPABASE_ANON_KEY =
   readEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY') ||
   PROJECT_SUPABASE_PUBLISHABLE_KEY
 
-/** Alias — same publishable key used across the app. */
+/** Alias used across the app. */
 export const SUPABASE_PUBLISHABLE_KEY = SUPABASE_ANON_KEY
 
-/** Canonical public Storage bucket for all uploads (logo, hero, gallery). */
+/** Primary Storage bucket. */
 export const MEDIA_BUCKET = 'images'
 
-/** Legacy bucket — still accepted when deleting/parsing old public URLs. */
+/** Alternate gallery bucket name used on some projects. */
+export const GALLERY_BUCKET = 'gallery'
+
+/** Legacy media bucket. */
 export const LEGACY_MEDIA_BUCKET = 'media'
+
+/** Upload bucket preference order. */
+export const STORAGE_BUCKETS = [MEDIA_BUCKET, GALLERY_BUCKET, LEGACY_MEDIA_BUCKET] as const
 
 export function assertSupabaseConfig(): void {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {

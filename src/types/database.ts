@@ -48,6 +48,7 @@ export interface GalleryItem {
   id: string
   title_ar: string | null
   title_en: string | null
+  category?: string | null
   category_ar: string | null
   category_en: string | null
   image_url: string | null

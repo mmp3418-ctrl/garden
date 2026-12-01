@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { officialSettingsDefaults, OFFICIAL_FACILITIES } from '../data/officialContent'
+import { fetchGalleryItems } from '../lib/galleryApi'
 import { supabase } from '../lib/supabase'
 import type { GalleryItem, ServiceRow, SiteSettings } from '../types'
 import { mergeSettings } from '../utils/siteSettings'
@@ -30,22 +31,14 @@ const seedServices: ServiceRow[] = OFFICIAL_FACILITIES.map((item, index) => ({
 }))
 
 async function fetchSiteData(): Promise<SiteData> {
-  const [settingsRes, servicesRes, galleryRes] = await Promise.all([
+  const [settingsRes, servicesRes, gallery] = await Promise.all([
     supabase.from('site_settings').select('*').eq('id', 1).maybeSingle(),
     supabase.from('services').select('*').order('sort_order', { ascending: true }),
-    supabase.from('gallery_items').select('*').order('sort_order', { ascending: true }),
+    fetchGalleryItems().catch((err) => {
+      console.error('[site] gallery fetch failed:', err)
+      return [] as GalleryItem[]
+    }),
   ])
-
-  let galleryData = galleryRes.data
-  let galleryError = galleryRes.error
-  if (galleryError && /sort_order/i.test(galleryError.message)) {
-    const fallbackGallery = await supabase
-      .from('gallery_items')
-      .select('*')
-      .order('created_at', { ascending: false })
-    galleryData = fallbackGallery.data
-    galleryError = fallbackGallery.error
-  }
 
   let settingsRow = settingsRes.data as SiteSettings | null
   if (!settingsRow) {
@@ -63,14 +56,6 @@ async function fetchSiteData(): Promise<SiteData> {
     !servicesRes.error && Array.isArray(servicesRes.data) && servicesRes.data.length > 0
       ? (servicesRes.data as ServiceRow[])
       : seedServices
-  const galleryRows =
-    !galleryError && Array.isArray(galleryData) ? (galleryData as GalleryItem[]) : []
-  const gallery = [...galleryRows].sort((a, b) => {
-    const ao = a.sort_order ?? Number.MAX_SAFE_INTEGER
-    const bo = b.sort_order ?? Number.MAX_SAFE_INTEGER
-    if (ao !== bo) return ao - bo
-    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  })
 
   return { settings, services, gallery }
 }
@@ -114,6 +99,7 @@ export function useSiteData(): SiteDataState {
       .channel('garden_city_live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'services' }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery' }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_items' }, onChange)
       .subscribe()
 

@@ -59,18 +59,37 @@ ALTER TABLE public.services ADD COLUMN IF NOT EXISTS category text;
 UPDATE public.services SET category = 'recreation' WHERE category IS NULL OR category = '';
 ALTER TABLE public.services ALTER COLUMN category SET DEFAULT 'recreation';
 
+-- Preferred gallery table for this project
+CREATE TABLE IF NOT EXISTS public.gallery (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  image_url text NOT NULL,
+  category text DEFAULT 'gallery',
+  title_ar text,
+  title_en text,
+  category_ar text,
+  category_en text,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.gallery ADD COLUMN IF NOT EXISTS category text;
+ALTER TABLE public.gallery ADD COLUMN IF NOT EXISTS sort_order integer DEFAULT 0;
+
+-- Legacy alias table (kept for older deployments)
 CREATE TABLE IF NOT EXISTS public.gallery_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   title_ar text,
   title_en text,
   category_ar text,
   category_en text,
+  category text DEFAULT 'gallery',
   image_url text,
   sort_order integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
 ALTER TABLE public.gallery_items ADD COLUMN IF NOT EXISTS sort_order integer DEFAULT 0;
+ALTER TABLE public.gallery_items ADD COLUMN IF NOT EXISTS category text;
 
 CREATE TABLE IF NOT EXISTS public.contact_messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -98,6 +117,7 @@ ON CONFLICT (id) DO NOTHING;
 
 ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.gallery ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gallery_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_credentials ENABLE ROW LEVEL SECURITY;
@@ -112,6 +132,11 @@ DROP POLICY IF EXISTS "Public read services" ON public.services;
 CREATE POLICY "Public read services" ON public.services FOR SELECT TO anon, authenticated USING (true);
 DROP POLICY IF EXISTS "Public write services" ON public.services;
 CREATE POLICY "Public write services" ON public.services FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public read gallery" ON public.gallery;
+CREATE POLICY "Public read gallery" ON public.gallery FOR SELECT TO anon, authenticated USING (true);
+DROP POLICY IF EXISTS "Public write gallery" ON public.gallery;
+CREATE POLICY "Public write gallery" ON public.gallery FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Public read gallery_items" ON public.gallery_items;
 CREATE POLICY "Public read gallery_items" ON public.gallery_items FOR SELECT TO anon, authenticated USING (true);
@@ -132,23 +157,27 @@ INSERT INTO storage.buckets (id, name, public)
 VALUES ('images', 'images', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
 
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('gallery', 'gallery', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
 DROP POLICY IF EXISTS "Public read images" ON storage.objects;
 CREATE POLICY "Public read images"
   ON storage.objects FOR SELECT TO anon, authenticated
-  USING (bucket_id = 'images');
+  USING (bucket_id IN ('images', 'gallery'));
 
 DROP POLICY IF EXISTS "Public upload images" ON storage.objects;
 CREATE POLICY "Public upload images"
   ON storage.objects FOR INSERT TO anon, authenticated
-  WITH CHECK (bucket_id = 'images');
+  WITH CHECK (bucket_id IN ('images', 'gallery'));
 
 DROP POLICY IF EXISTS "Public update images" ON storage.objects;
 CREATE POLICY "Public update images"
   ON storage.objects FOR UPDATE TO anon, authenticated
-  USING (bucket_id = 'images')
-  WITH CHECK (bucket_id = 'images');
+  USING (bucket_id IN ('images', 'gallery'))
+  WITH CHECK (bucket_id IN ('images', 'gallery'));
 
 DROP POLICY IF EXISTS "Public delete images" ON storage.objects;
 CREATE POLICY "Public delete images"
   ON storage.objects FOR DELETE TO anon, authenticated
-  USING (bucket_id = 'images');
+  USING (bucket_id IN ('images', 'gallery'));

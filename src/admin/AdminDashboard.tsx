@@ -16,6 +16,7 @@ import ThemeToggle from '../components/ThemeToggle'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 import { BRAND_NAME } from '../data/content'
+import { countGalleryItems } from '../lib/galleryApi'
 import { supabase } from '../lib/supabase'
 import type { ServiceRow } from '../types'
 import { withCacheBust } from '../utils/mediaUrl'
@@ -72,9 +73,12 @@ const AdminDashboard: FC = () => {
   }, [toast])
 
   const refreshStats = useCallback(async () => {
-    const [servicesRes, galleryRes, messagesRes, settingsRes] = await Promise.all([
+    const [servicesRes, galleryCountRes, messagesRes, settingsRes] = await Promise.all([
       supabase.from('services').select('id, category'),
-      supabase.from('gallery_items').select('id', { count: 'exact', head: true }),
+      countGalleryItems().catch((err) => {
+        console.error('[admin] gallery count failed:', err)
+        return 0
+      }),
       supabase
         .from('contact_messages')
         .select('id', { count: 'exact', head: true })
@@ -85,7 +89,7 @@ const AdminDashboard: FC = () => {
     const rows = (servicesRes.data as ServiceRow[] | null) ?? []
     setFacilities(rows.filter(isRecreation).length)
     setServicesCount(rows.filter(isService).length)
-    setGalleryCount(galleryRes.count ?? 0)
+    setGalleryCount(galleryCountRes)
     setUnread(messagesRes.count ?? 0)
     const row = settingsRes.data as { updated_at?: string; logo_url?: string | null } | null
     setLastUpdated(row?.updated_at ?? null)

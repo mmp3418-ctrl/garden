@@ -1,7 +1,7 @@
 import {
   assertSupabaseConfig,
-  LEGACY_MEDIA_BUCKET,
   MEDIA_BUCKET,
+  STORAGE_BUCKETS,
   supabase,
 } from './supabase'
 
@@ -135,8 +135,8 @@ async function uploadToBucket(
 }
 
 /**
- * Upload to primary bucket `images`, then fall back to legacy `media`.
- * Always surfaces the exact Supabase error(s) if both fail.
+ * Upload to `images`, then `gallery`, then legacy `media`.
+ * Always surfaces the exact Supabase error(s) if all fail.
  */
 async function uploadToPath(
   path: string,
@@ -145,10 +145,9 @@ async function uploadToPath(
   assertSupabaseConfig()
 
   const contentType = resolveContentType(file)
-  const buckets = [MEDIA_BUCKET, LEGACY_MEDIA_BUCKET]
   const errors: string[] = []
 
-  for (const bucket of buckets) {
+  for (const bucket of STORAGE_BUCKETS) {
     try {
       return await uploadToBucket(bucket, path, file, contentType)
     } catch (err) {
@@ -161,7 +160,7 @@ async function uploadToPath(
   throw new Error(
     formatUploadError(
       'storage',
-      `Upload failed. ${errors.join(' | ')}. Create a public bucket named "${MEDIA_BUCKET}" in Supabase Storage (Dashboard → Storage → New bucket → Public ON).`,
+      `Upload failed. ${errors.join(' | ')}. Create a public bucket named "${MEDIA_BUCKET}" (or "gallery") in Supabase Storage.`,
     ),
   )
 }
@@ -190,7 +189,7 @@ export function extractStoragePathFromPublicUrl(publicUrl: string): {
   path: string
 } | null {
   try {
-    const buckets = [MEDIA_BUCKET, LEGACY_MEDIA_BUCKET]
+    const buckets = [...STORAGE_BUCKETS]
     for (const bucket of buckets) {
       const marker = `/object/public/${bucket}/`
       const idx = publicUrl.indexOf(marker)
