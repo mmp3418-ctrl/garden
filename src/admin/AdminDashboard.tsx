@@ -1,5 +1,6 @@
 import {
   Briefcase,
+  ExternalLink,
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
@@ -9,20 +10,19 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FC } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import LanguageToggle from '../components/LanguageToggle'
 import SafeImage from '../components/SafeImage'
 import ThemeToggle from '../components/ThemeToggle'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 import { BRAND_NAME } from '../data/content'
-import { getSupabaseEnvWarning, supabase } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
 import type { ServiceRow } from '../types'
 import { withCacheBust } from '../utils/mediaUrl'
 import AdminLogin from './AdminLogin'
 import AdminToast, { type ToastState } from './components/AdminToast'
 import StatsCards from './components/StatsCards'
-import UploadErrorAlert from './components/UploadErrorAlert'
 import { getAdminDict } from './i18n'
 import ContactTab from './tabs/ContactTab'
 import FacilitiesTab from './tabs/FacilitiesTab'
@@ -197,7 +197,7 @@ const AdminDashboard: FC = () => {
               type="button"
               onClick={() => {
                 signOut()
-                navigate('/', { replace: true })
+                navigate('/admin', { replace: true })
               }}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-red-400/30 bg-red-500/10 text-red-400"
               aria-label={dict.logout}
@@ -222,11 +222,18 @@ const AdminDashboard: FC = () => {
               <LanguageToggle />
               <ThemeToggle />
             </div>
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 text-sm font-semibold text-sky transition hover:bg-white/10"
+            >
+              <ExternalLink size={15} />
+              {language === 'ar' ? 'عرض الموقع' : 'View website'}
+            </Link>
             <button
               type="button"
               onClick={() => {
                 signOut()
-                navigate('/', { replace: true })
+                navigate('/admin', { replace: true })
               }}
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-300/40 bg-red-500/15 text-sm font-semibold text-red-200"
             >
@@ -238,7 +245,6 @@ const AdminDashboard: FC = () => {
 
         <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-6xl space-y-6">
-            <UploadErrorAlert message={getSupabaseEnvWarning()} />
             <StatsCards
               dict={dict}
               facilities={facilities}

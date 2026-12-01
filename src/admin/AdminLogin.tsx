@@ -29,7 +29,7 @@ const AdminLogin: FC = () => {
       setError(dict.invalidCredentials)
       return
     }
-    navigate('/', { replace: true })
+    navigate('/admin', { replace: true })
   }
 
   const busy = submitting || loading

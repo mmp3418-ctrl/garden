@@ -4,11 +4,11 @@ import AdminDashboard from './admin/AdminDashboard'
 import { AuthProvider } from './context/AuthContext'
 import { LanguageProvider } from './context/LanguageContext'
 import { ThemeProvider } from './context/ThemeContext'
+import HomePage from './pages/HomePage'
 
 /**
- * Admin-only app entry.
- * `/` (and every path) renders Admin Login when logged out,
- * or the full Admin Dashboard when `gc_admin_session` is valid.
+ * Public website: `/` — live content from the same Supabase project.
+ * Admin dashboard: `/admin` — login + content management (never hijacked by `/`).
  */
 const App: FC = () => (
   <ThemeProvider>
@@ -16,9 +16,8 @@ const App: FC = () => (
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<AdminDashboard />} />
-            <Route path="/admin" element={<Navigate to="/" replace />} />
-            <Route path="/admin/*" element={<Navigate to="/" replace />} />
+            <Route path="/" element={<HomePage />} />
+            <Route path="/admin/*" element={<AdminDashboard />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

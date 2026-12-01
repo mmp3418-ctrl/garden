@@ -84,14 +84,14 @@ export function isImageFile(file: File): boolean {
  */
 export function buildMediaPath(folder: string, file: File): string {
   const fileExt = resolveExtension(file)
-  const safeName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`
+  const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`
   const cleanFolder = folder.replace(/^\/+|\/+$/g, '') || 'uploads'
   return `${cleanFolder}/${safeName}`
 }
 
 export function buildLogoPath(file: File): string {
   const fileExt = resolveExtension(file) || 'png'
-  const safeName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`
+  const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`
   return `logos/${safeName}`
 }
 
