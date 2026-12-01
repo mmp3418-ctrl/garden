@@ -121,7 +121,12 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
           }
 
           try {
-            const row = await insertGalleryItem(publicUrl, startOrder + i, 'gallery')
+            const row = await insertGalleryItem(
+              publicUrl,
+              startOrder + i,
+              'gallery',
+              file.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Gallery',
+            )
             created.push(row)
             setItems((prev) => [...prev, row])
           } catch (dbErr) {

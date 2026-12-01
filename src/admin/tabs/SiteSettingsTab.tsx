@@ -197,16 +197,27 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   }
 
   const persistHeroUrl = async (url: string | null): Promise<void> => {
-    const { error: dbError } = await supabase
+    // Live schema uses hero_image_url; also try hero_bg_url when present on newer DBs
+    const stamp = new Date().toISOString()
+    let { error: dbError } = await supabase
       .from('site_settings')
-      .update({ hero_image_url: url, updated_at: new Date().toISOString() })
+      .update({ hero_image_url: url, hero_bg_url: url, updated_at: stamp })
       .eq('id', rowId)
+
+    if (dbError && /hero_bg_url/i.test(dbError.message)) {
+      const retry = await supabase
+        .from('site_settings')
+        .update({ hero_image_url: url, updated_at: stamp })
+        .eq('id', rowId)
+      dbError = retry.error
+    }
+
     if (dbError) {
       console.error('[hero] dbError:', dbError)
       throw new Error(
         formatUploadError(
           'database',
-          dbError.message || 'Failed to save hero_image_url (check RLS on site_settings)',
+          dbError.message || 'Failed to save hero background URL (check RLS on site_settings)',
         ),
       )
     }
@@ -321,14 +332,21 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
         mission_ar: form.facilities_intro_ar.trim() || null,
         mission_en: form.facilities_intro_en.trim() || null,
         hero_image_url: form.hero_image_url.trim() || null,
+        hero_bg_url: form.hero_image_url.trim() || null,
         logo_url: form.logo_url.trim() || null,
         updated_at: new Date().toISOString(),
       }
 
       const normalizedId = rowId === 1 || rowId === '1' ? 1 : rowId
       let { error } = await supabase.from('site_settings').update(payload).eq('id', rowId)
+      if (error && /hero_bg_url/i.test(error.message)) {
+        const { hero_bg_url: _ignored, ...withoutBg } = payload
+        const retry = await supabase.from('site_settings').update(withoutBg).eq('id', rowId)
+        error = retry.error
+      }
       if (error) {
-        const upsert = await supabase.from('site_settings').upsert({ id: normalizedId, ...payload })
+        const { hero_bg_url: _ignored, ...withoutBg } = payload
+        const upsert = await supabase.from('site_settings').upsert({ id: normalizedId, ...withoutBg })
         error = upsert.error
       }
       if (error) throw new Error(error.message)
@@ -406,7 +424,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
             onSaved={onSaved}
           />
 
-          <SectionCard title={dict.sectionHero}>
+          <SectionCard title={`${dict.sectionHero} / Hero Background`}>
             <div className="mb-2 grid gap-4 lg:grid-cols-2">
               <div className="overflow-hidden rounded-xl border border-[var(--glass-border)] bg-[var(--bg-deep)]">
                 {form.hero_image_url ? (
@@ -418,7 +436,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                   />
                 ) : (
                   <div className="flex aspect-[16/9] items-center justify-center text-sm text-[var(--text-muted)]">
-                    {dict.heroPreview}
+                    {dict.heroImage} (hero_image_url)
                   </div>
                 )}
               </div>

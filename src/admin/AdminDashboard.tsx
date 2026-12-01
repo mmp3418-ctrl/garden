@@ -42,13 +42,9 @@ const tabs: Array<{ id: TabId; icon: typeof Settings2 }> = [
   { id: 'inbox', icon: MessageSquare },
 ]
 
-function isRecreation(row: ServiceRow): boolean {
-  const value = (row.category ?? '').trim().toLowerCase()
-  return value === 'recreation' || value === '' || value === 'null'
-}
-
 function isService(row: ServiceRow): boolean {
-  return (row.category ?? '').trim().toLowerCase() === 'service'
+  const value = (row.category ?? '').trim().toLowerCase()
+  return value === 'service' || value === 'service_inactive'
 }
 
 const AdminDashboard: FC = () => {
@@ -73,21 +69,23 @@ const AdminDashboard: FC = () => {
   }, [toast])
 
   const refreshStats = useCallback(async () => {
-    const [servicesRes, galleryCountRes, messagesRes, settingsRes] = await Promise.all([
-      supabase.from('services').select('id, category'),
-      countGalleryItems().catch((err) => {
-        console.error('[admin] gallery count failed:', err)
-        return 0
-      }),
-      supabase
-        .from('contact_messages')
-        .select('id', { count: 'exact', head: true })
-        .eq('is_read', false),
-      supabase.from('site_settings').select('updated_at, logo_url').eq('id', 1).maybeSingle(),
-    ])
+    const [facilitiesRes, servicesRes, galleryCountRes, messagesRes, settingsRes] =
+      await Promise.all([
+        supabase.from('facilities').select('id', { count: 'exact', head: true }),
+        supabase.from('services').select('id, category'),
+        countGalleryItems().catch((err) => {
+          console.error('[admin] gallery count failed:', err)
+          return 0
+        }),
+        supabase
+          .from('contact_messages')
+          .select('id', { count: 'exact', head: true })
+          .eq('is_read', false),
+        supabase.from('site_settings').select('updated_at, logo_url').eq('id', 1).maybeSingle(),
+      ])
 
     const rows = (servicesRes.data as ServiceRow[] | null) ?? []
-    setFacilities(rows.filter(isRecreation).length)
+    setFacilities(facilitiesRes.count ?? 0)
     setServicesCount(rows.filter(isService).length)
     setGalleryCount(galleryCountRes)
     setUnread(messagesRes.count ?? 0)

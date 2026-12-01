@@ -9,7 +9,7 @@ interface Props {
   onChanged?: () => void
 }
 
-/** Dedicated Services manager (`services.category = 'service'`). */
+/** Services page manager → `public.services` (category service / service_inactive). */
 const ServicesTab: FC<Props> = (props) => <CatalogTab {...props} category="service" />
 
 export default ServicesTab

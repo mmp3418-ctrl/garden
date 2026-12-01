@@ -4,6 +4,7 @@ import {
   GripVertical,
   Pencil,
   Plus,
+  Power,
   Sparkles,
   Trash2,
   X,
@@ -48,7 +49,12 @@ function matchesCategory(row: ServiceRow, category: ServiceCategory): boolean {
   if (category === 'recreation') {
     return value === 'recreation' || value === '' || value === 'null'
   }
-  return value === 'service'
+  // Active + inactive services both appear in the Services tab
+  return value === 'service' || value === 'service_inactive'
+}
+
+function isServiceActive(row: ServiceRow): boolean {
+  return (row.category ?? '').trim().toLowerCase() !== 'service_inactive'
 }
 
 const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
@@ -159,6 +165,21 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
       return
     }
     onToast({ type: 'success', message: dict.saved })
+    onChanged?.()
+    await load()
+  }
+
+  const toggleActive = async (item: ServiceRow): Promise<void> => {
+    if (category !== 'service') return
+    const nextCategory = isServiceActive(item) ? 'service_inactive' : 'service'
+    const { error } = await supabase
+      .from('services')
+      .update({ category: nextCategory })
+      .eq('id', item.id)
+    if (error) {
+      onToast({ type: 'error', message: error.message || dict.error })
+      return
+    }
     onChanged?.()
     await load()
   }
@@ -312,6 +333,15 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
                   <p className="mt-0.5 text-sm text-sky" dir="ltr">
                     {item.title_en}
                   </p>
+                  {category === 'service' ? (
+                    <p
+                      className={`mt-1 text-xs font-semibold ${
+                        isServiceActive(item) ? 'text-sky' : 'text-red-300'
+                      }`}
+                    >
+                      {isServiceActive(item) ? 'Active' : 'Inactive'}
+                    </p>
+                  ) : null}
                   {item.description_ar ? (
                     <p className="mt-2 line-clamp-2 text-sm leading-6 text-[var(--text-secondary)]">
                       {item.description_ar}
@@ -321,6 +351,16 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
               </div>
 
               <div className="mt-auto flex flex-wrap gap-2 border-t border-[var(--glass-border)] pt-3">
+                {category === 'service' ? (
+                  <button
+                    type="button"
+                    onClick={() => void toggleActive(item)}
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[var(--glass-border)] px-3 text-xs font-semibold"
+                  >
+                    <Power size={14} />
+                    {isServiceActive(item) ? 'Off' : 'On'}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => void swapOrder(index, -1)}

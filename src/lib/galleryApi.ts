@@ -13,6 +13,11 @@ function isMissingRelation(message: string): boolean {
 }
 
 function normalizeRow(row: Record<string, unknown>): GalleryItem {
+  const title =
+    (typeof row.title === 'string' && row.title) ||
+    (typeof row.title_en === 'string' && row.title_en) ||
+    (typeof row.title_ar === 'string' && row.title_ar) ||
+    null
   const category =
     (typeof row.category === 'string' && row.category) ||
     (typeof row.category_en === 'string' && row.category_en) ||
@@ -21,8 +26,9 @@ function normalizeRow(row: Record<string, unknown>): GalleryItem {
 
   return {
     id: String(row.id ?? ''),
-    title_ar: (row.title_ar as string | null | undefined) ?? null,
-    title_en: (row.title_en as string | null | undefined) ?? null,
+    title,
+    title_ar: (row.title_ar as string | null | undefined) ?? title,
+    title_en: (row.title_en as string | null | undefined) ?? title,
     category_ar: (row.category_ar as string | null | undefined) ?? category,
     category_en: (row.category_en as string | null | undefined) ?? category,
     category: typeof row.category === 'string' ? row.category : category,
@@ -81,7 +87,6 @@ export async function resolveGalleryTable(): Promise<GalleryTableName> {
       return table
     }
     if (!isMissingRelation(probe.error.message)) {
-      // Table exists but another error occurred — still use it
       resolvedTable = table
       return table
     }
@@ -100,32 +105,29 @@ export async function fetchGalleryItems(): Promise<GalleryItem[]> {
 
   const errors: string[] = []
   for (const table of tables) {
-    let result = await queryTable(table, 'sort_order')
-    if (result.error && /sort_order/i.test(result.error)) {
-      result = await queryTable(table, 'created_at')
+    let result = await queryTable(table, 'created_at')
+    if (result.error && !/sort_order/i.test(result.error)) {
+      // try sort_order if created_at failed oddly
+      result = await queryTable(table, 'sort_order')
     }
     if (!result.error) {
       resolvedTable = table
       return result.rows
     }
-    if (!result.missing) errors.push(`${table}: ${result.error}`)
-    else errors.push(`${table}: missing`)
+    errors.push(`${table}: ${result.error}`)
   }
 
   throw new Error(
     formatUploadError(
       'database',
-      `Could not load gallery (${errors.join(' | ')}). Ensure public.gallery exists with image_url.`,
+      `Could not load gallery (${errors.join(' | ')}). Ensure public.gallery exists.`,
     ),
   )
 }
 
 export async function countGalleryItems(): Promise<number> {
   const table = await resolveGalleryTable()
-  const { count, error } = await supabase
-    .from(table)
-    .select('id', { count: 'exact', head: true })
-
+  const { count, error } = await supabase.from(table).select('id', { count: 'exact', head: true })
   if (error) {
     if (isMissingRelation(error.message) && table !== 'gallery_items') {
       const fallback = await supabase
@@ -136,7 +138,6 @@ export async function countGalleryItems(): Promise<number> {
         return fallback.count ?? 0
       }
     }
-    console.error('[gallery] count failed:', error)
     throw new Error(formatUploadError('database', error.message))
   }
   return count ?? 0
@@ -145,21 +146,15 @@ export async function countGalleryItems(): Promise<number> {
 async function insertIntoTable(
   table: GalleryTableName,
   publicUrl: string,
-  sortOrder: number,
+  title: string,
   category: string,
 ): Promise<{ row: GalleryItem | null; error: string | null; missing: boolean }> {
   const attempts: Array<Record<string, unknown>> = [
-    { image_url: publicUrl, category, sort_order: sortOrder },
+    { image_url: publicUrl, category, title },
     { image_url: publicUrl, category },
-    { image_url: publicUrl, sort_order: sortOrder },
+    { image_url: publicUrl, title },
     { image_url: publicUrl },
-    {
-      image_url: publicUrl,
-      category,
-      category_en: category,
-      category_ar: category,
-      sort_order: sortOrder,
-    },
+    { image_url: publicUrl, category, title_en: title, title_ar: title },
   ]
 
   let lastError = 'Unknown database error'
@@ -184,8 +179,9 @@ async function insertIntoTable(
 
 export async function insertGalleryItem(
   publicUrl: string,
-  sortOrder: number,
+  _sortOrder = 0,
   category = 'gallery',
+  title = 'Gallery',
 ): Promise<GalleryItem> {
   if (!publicUrl.trim()) {
     throw new Error(formatUploadError('storage', 'Cannot insert gallery row without a public URL'))
@@ -199,7 +195,7 @@ export async function insertGalleryItem(
 
   const errors: string[] = []
   for (const table of tables) {
-    const result = await insertIntoTable(table, publicUrl, sortOrder, category)
+    const result = await insertIntoTable(table, publicUrl, title, category)
     if (result.row) {
       resolvedTable = table
       return result.row
@@ -210,7 +206,7 @@ export async function insertGalleryItem(
   throw new Error(
     formatUploadError(
       'database',
-      `Failed to insert gallery row (${errors.join(' | ')}). Ensure public.gallery has image_url / category and open RLS for anon inserts.`,
+      `Failed to insert into public.gallery (${errors.join(' | ')}). Need columns image_url, category, title + open RLS.`,
     ),
   )
 }
@@ -219,21 +215,10 @@ export async function deleteGalleryItem(id: string): Promise<void> {
   const table = await resolveGalleryTable()
   const { error } = await supabase.from(table).delete().eq('id', id)
   if (error) {
-    console.error('[gallery] dbError delete:', error)
     throw new Error(formatUploadError('database', error.message))
   }
 }
 
-export async function updateGallerySortOrders(items: GalleryItem[]): Promise<void> {
-  const table = await resolveGalleryTable()
-  const results = await Promise.all(
-    items.map((item, index) =>
-      supabase.from(table).update({ sort_order: index + 1 }).eq('id', item.id),
-    ),
-  )
-  const failed = results.find((res) => res.error)
-  if (failed?.error && !/sort_order/i.test(failed.error.message)) {
-    console.error('[gallery] reorder failed:', failed.error)
-    throw new Error(formatUploadError('database', failed.error.message))
-  }
+export async function updateGallerySortOrders(_items: GalleryItem[]): Promise<void> {
+  // Live `gallery` table has no sort_order — no-op (order by created_at)
 }

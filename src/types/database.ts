@@ -46,6 +46,7 @@ export interface ServiceRow {
 
 export interface GalleryItem {
   id: string
+  title?: string | null
   title_ar: string | null
   title_en: string | null
   category?: string | null
@@ -54,6 +55,28 @@ export interface GalleryItem {
   image_url: string | null
   sort_order: number | null
   created_at: string
+}
+
+/** `public.facilities` — recreational facilities page */
+export interface FacilityRow {
+  id: string
+  name_ar: string
+  name_en: string
+  icon: string | null
+  is_active: boolean | null
+  sort_order: number
+  created_at: string
+}
+
+/** `public.management_contacts` — contact channels page */
+export interface ManagementContact {
+  id: string
+  name_ar: string
+  name_en: string
+  role_ar: string | null
+  role_en: string | null
+  phone: string | null
+  sort_order: number
 }
 
 export interface ContactMessage {
