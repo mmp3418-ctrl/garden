@@ -18,7 +18,6 @@ export function formatUploadError(kind: UploadFailureKind, message: string): str
 
 export function classifyUploadError(err: unknown): UploadFailureKind {
   const message = err instanceof Error ? err.message : String(err)
-  if (/\[Config\]|Missing Env Variable|VITE_SUPABASE/i.test(message)) return 'config'
   if (/\[Database\]|row-level security|RLS|duplicate key|violates|PGRST/i.test(message)) {
     return 'database'
   }
