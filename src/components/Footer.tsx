@@ -23,7 +23,11 @@ const Footer: FC = () => {
               {email}
             </a>
           </div>
-          <Link to="/admin" className="text-xs text-[var(--text-muted)] opacity-50 hover:opacity-100 hover:text-cyan">
+          <Link
+            to="/admin"
+            reloadDocument={false}
+            className="text-xs text-[var(--text-muted)] opacity-50 hover:opacity-100 hover:text-cyan"
+          >
             {t.admin}
           </Link>
         </div>

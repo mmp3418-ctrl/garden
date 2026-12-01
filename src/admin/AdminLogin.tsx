@@ -29,13 +29,17 @@ const AdminLogin: FC = () => {
       setError(dict.invalidCredentials)
       return
     }
+    // Stay on the admin route — never send the session back to public "/"
     navigate('/admin', { replace: true })
   }
 
   const busy = submitting || loading
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-page px-4 py-10 text-primary">
+    <div
+      data-admin-shell="login"
+      className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-page px-4 py-10 text-primary"
+    >
       <div className="pointer-events-none absolute inset-0 bg-hero-gradient opacity-90" />
       <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
         <LanguageToggle />
@@ -49,6 +53,9 @@ const AdminLogin: FC = () => {
         <div className="mb-6 text-center">
           <p className="font-display text-sm font-semibold tracking-wide text-sky" dir="ltr">
             {BRAND_NAME}
+          </p>
+          <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">
+            Admin
           </p>
           <h1 className="mt-2 text-2xl font-extrabold text-[var(--text-primary)]">
             {dict.loginTitle}
