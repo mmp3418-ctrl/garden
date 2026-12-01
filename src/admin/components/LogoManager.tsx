@@ -2,11 +2,12 @@ import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type FC } from 'react'
 import SafeImage from '../../components/SafeImage'
 import { BRAND_NAME } from '../../data/content'
-import { deleteMediaByPublicUrl, uploadLogoFile } from '../../lib/storage'
+import { deleteMediaByPublicUrl, formatUploadError, uploadLogoFile } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import { withCacheBust } from '../../utils/mediaUrl'
 import type { AdminDictionary } from '../i18n'
 import type { ToastState } from './AdminToast'
+import UploadErrorAlert from './UploadErrorAlert'
 
 const ACCEPTED = 'image/png,image/jpeg,image/jpg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg'
 
@@ -29,12 +30,21 @@ async function persistLogoUrl(rowId: string | number, url: string | null): Promi
     .eq('id', rowId)
 
   if (updateError) {
+    console.error('[logo] dbError update:', updateError)
     const upsert = await supabase.from('site_settings').upsert({
       id,
       logo_url: url,
       updated_at: stamp,
     })
-    if (upsert.error) throw new Error(upsert.error.message)
+    if (upsert.error) {
+      console.error('[logo] dbError upsert:', upsert.error)
+      throw new Error(
+        formatUploadError(
+          'database',
+          upsert.error.message || 'Failed to save logo_url (check RLS on site_settings)',
+        ),
+      )
+    }
   }
 
   const { data, error } = await supabase
@@ -43,7 +53,10 @@ async function persistLogoUrl(rowId: string | number, url: string | null): Promi
     .eq('id', id)
     .maybeSingle()
 
-  if (error) throw new Error(error.message)
+  if (error) {
+    console.error('[logo] dbError select:', error)
+    throw new Error(formatUploadError('database', error.message))
+  }
   return (data as { logo_url?: string | null } | null)?.logo_url?.trim() || null
 }
 
@@ -56,6 +69,7 @@ const LogoManager: FC<LogoManagerProps> = ({
   onSaved,
 }) => {
   const [busy, setBusy] = useState(false)
+  const [pageError, setPageError] = useState<string | null>(null)
   const [bust, setBust] = useState(() => Date.now())
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -67,16 +81,37 @@ const LogoManager: FC<LogoManagerProps> = ({
 
   const upload = async (file: File): Promise<void> => {
     if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|svg)$/i.test(file.name)) {
-      onToast({ type: 'error', message: dict.error })
+      const message = formatUploadError('storage', 'Invalid image file (use PNG, JPG, WebP, or SVG)')
+      setPageError(message)
+      onToast({ type: 'error', message })
       return
     }
 
     setBusy(true)
+    setPageError(null)
     try {
       const previous = logoUrl
-      const { publicUrl } = await uploadLogoFile(file)
-      const stored = await persistLogoUrl(rowId, publicUrl)
-      const next = stored ?? publicUrl
+      let publicUrl = ''
+      try {
+        const uploaded = await uploadLogoFile(file)
+        publicUrl = uploaded.publicUrl
+        if (!publicUrl) {
+          throw new Error(formatUploadError('storage', 'Logo upload returned an empty public URL'))
+        }
+      } catch (uploadErr) {
+        console.error('[logo] uploadError:', uploadErr)
+        throw uploadErr
+      }
+
+      let next = publicUrl
+      try {
+        const stored = await persistLogoUrl(rowId, publicUrl)
+        next = stored ?? publicUrl
+      } catch (dbErr) {
+        console.error('[logo] dbError:', dbErr)
+        throw dbErr
+      }
+
       onLogoChange(next)
       setBust(Date.now())
       if (previous && previous !== next) {
@@ -89,7 +124,10 @@ const LogoManager: FC<LogoManagerProps> = ({
       onToast({ type: 'success', message: dict.saved })
       onSaved?.()
     } catch (err) {
-      onToast({ type: 'error', message: err instanceof Error ? err.message : dict.error })
+      const message = err instanceof Error ? err.message : dict.error
+      console.error('[logo] upload failed:', err)
+      setPageError(message)
+      onToast({ type: 'error', message })
     } finally {
       setBusy(false)
     }
@@ -118,7 +156,10 @@ const LogoManager: FC<LogoManagerProps> = ({
       onToast({ type: 'success', message: dict.saved })
       onSaved?.()
     } catch (err) {
-      onToast({ type: 'error', message: err instanceof Error ? err.message : dict.error })
+      const message = err instanceof Error ? err.message : dict.error
+      console.error('[logo] remove failed:', err)
+      setPageError(message)
+      onToast({ type: 'error', message })
     } finally {
       setBusy(false)
     }
@@ -130,6 +171,8 @@ const LogoManager: FC<LogoManagerProps> = ({
         <h3 className="text-base font-bold text-[var(--text-primary)]">{dict.websiteLogo}</h3>
         <p className="mt-1 text-sm text-[var(--text-muted)]">{dict.logoHint}</p>
       </div>
+
+      <UploadErrorAlert message={pageError} onDismiss={() => setPageError(null)} />
 
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
         <div className="flex min-h-[5.5rem] w-full max-w-xs items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-navy px-4 py-3 sm:w-auto">

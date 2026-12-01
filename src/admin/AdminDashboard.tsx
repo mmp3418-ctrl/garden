@@ -16,12 +16,13 @@ import ThemeToggle from '../components/ThemeToggle'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 import { BRAND_NAME } from '../data/content'
-import { supabase } from '../lib/supabase'
+import { getSupabaseEnvWarning, supabase } from '../lib/supabase'
 import type { ServiceRow } from '../types'
 import { withCacheBust } from '../utils/mediaUrl'
 import AdminLogin from './AdminLogin'
 import AdminToast, { type ToastState } from './components/AdminToast'
 import StatsCards from './components/StatsCards'
+import UploadErrorAlert from './components/UploadErrorAlert'
 import { getAdminDict } from './i18n'
 import ContactTab from './tabs/ContactTab'
 import FacilitiesTab from './tabs/FacilitiesTab'
@@ -237,6 +238,7 @@ const AdminDashboard: FC = () => {
 
         <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-6xl space-y-6">
+            <UploadErrorAlert message={getSupabaseEnvWarning()} />
             <StatsCards
               dict={dict}
               facilities={facilities}

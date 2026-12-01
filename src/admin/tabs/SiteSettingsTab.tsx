@@ -12,7 +12,7 @@ import {
 } from 'react'
 import SafeImage from '../../components/SafeImage'
 import { officialSettingsDefaults, OFFICIAL_TEXT, type OfficialTextKey } from '../../data/officialContent'
-import { deleteMediaByPublicUrl, uploadMediaFile } from '../../lib/storage'
+import { deleteMediaByPublicUrl, formatUploadError, uploadMediaFile } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import type { ServiceRow, SiteSettings } from '../../types'
 import { withCacheBust } from '../../utils/mediaUrl'
@@ -21,6 +21,7 @@ import { AdminTextarea } from '../components/AdminField'
 import type { ToastState } from '../components/AdminToast'
 import LivePreview, { type PreviewContent } from '../components/LivePreview'
 import LogoManager from '../components/LogoManager'
+import UploadErrorAlert from '../components/UploadErrorAlert'
 import type { AdminDictionary } from '../i18n'
 
 interface Props {
@@ -129,6 +130,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [pageError, setPageError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [showPreview, setShowPreview] = useState(true)
   const [previewLang, setPreviewLang] = useState<'ar' | 'en'>('ar')
@@ -188,21 +190,51 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   }
 
   const persistHeroUrl = async (url: string | null): Promise<void> => {
-    const { error } = await supabase
+    const { error: dbError } = await supabase
       .from('site_settings')
       .update({ hero_image_url: url, updated_at: new Date().toISOString() })
       .eq('id', rowId)
-    if (error) throw new Error(error.message)
+    if (dbError) {
+      console.error('[hero] dbError:', dbError)
+      throw new Error(
+        formatUploadError(
+          'database',
+          dbError.message || 'Failed to save hero_image_url (check RLS on site_settings)',
+        ),
+      )
+    }
   }
 
   const uploadHero = async (file: File): Promise<void> => {
-    if (!file.type.startsWith('image/')) return
+    if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|svg)$/i.test(file.name)) {
+      const message = formatUploadError('storage', 'Invalid image file')
+      setPageError(message)
+      onToast({ type: 'error', message })
+      return
+    }
     setUploading(true)
+    setPageError(null)
     try {
       const previous = form.hero_image_url
-      const { publicUrl } = await uploadMediaFile('hero', file)
+      let publicUrl = ''
+      try {
+        const uploaded = await uploadMediaFile('hero', file)
+        publicUrl = uploaded.publicUrl
+        if (!publicUrl) {
+          throw new Error(formatUploadError('storage', 'Hero upload returned an empty public URL'))
+        }
+      } catch (uploadErr) {
+        console.error('[hero] uploadError:', uploadErr)
+        throw uploadErr
+      }
+
       setForm((prev) => ({ ...prev, hero_image_url: publicUrl }))
-      await persistHeroUrl(publicUrl)
+      try {
+        await persistHeroUrl(publicUrl)
+      } catch (dbErr) {
+        console.error('[hero] dbError:', dbErr)
+        throw dbErr
+      }
       setBaseline((prev) => ({ ...prev, hero_image_url: publicUrl }))
       if (previous && previous !== publicUrl) {
         try {
@@ -214,7 +246,10 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
       onToast({ type: 'success', message: dict.saved })
       onSaved?.()
     } catch (err) {
-      onToast({ type: 'error', message: err instanceof Error ? err.message : dict.error })
+      const message = err instanceof Error ? err.message : dict.error
+      console.error('[hero] upload failed:', err)
+      setPageError(message)
+      onToast({ type: 'error', message })
     } finally {
       setUploading(false)
     }
@@ -356,6 +391,8 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
           </button>
         </div>
       </div>
+
+      <UploadErrorAlert message={pageError} onDismiss={() => setPageError(null)} />
 
       <div className={`grid gap-5 ${showPreview ? 'xl:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]' : ''}`}>
         <div className="space-y-5">

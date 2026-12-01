@@ -11,11 +11,17 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FC } from 'react'
 import SafeImage from '../../components/SafeImage'
-import { deleteMediaByPublicUrl, isImageFile, uploadMediaFile } from '../../lib/storage'
+import {
+  formatUploadError,
+  isImageFile,
+  deleteMediaByPublicUrl,
+  uploadMediaFile,
+} from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import type { GalleryItem } from '../../types'
 import { withCacheBust } from '../../utils/mediaUrl'
 import type { ToastState } from '../components/AdminToast'
+import UploadErrorAlert from '../components/UploadErrorAlert'
 import type { AdminDictionary } from '../i18n'
 
 interface Props {
@@ -91,6 +97,10 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     publicUrl: string,
     sortOrder: number,
   ): Promise<GalleryItem> => {
+    if (!publicUrl.trim()) {
+      throw new Error(formatUploadError('storage', 'Cannot insert gallery row without a public URL'))
+    }
+
     // Minimal payload first — avoid failing on optional/missing columns
     const basePayload: Record<string, unknown> = {
       image_url: publicUrl,
@@ -123,8 +133,14 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     }
 
     if (result.error) {
-      console.error('[gallery] insert failed:', result.error)
-      throw new Error(result.error.message)
+      const dbError = result.error
+      console.error('[gallery] dbError insert failed:', dbError)
+      throw new Error(
+        formatUploadError(
+          'database',
+          dbError.message || 'Database insert failed (check RLS policies on gallery_items)',
+        ),
+      )
     }
 
     return result.data as GalleryItem
@@ -154,16 +170,28 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         const file = list[i]!
         setUploadProgress(`${i + 1} / ${list.length}`)
         try {
-          // 1) Upload to Storage and wait for public URL
-          const { publicUrl } = await uploadMediaFile('gallery', file)
-          if (!publicUrl) throw new Error(`No public URL returned for ${file.name}`)
+          // 1) Storage upload — wait for a valid public URL
+          let publicUrl = ''
+          try {
+            const uploaded = await uploadMediaFile('gallery', file)
+            publicUrl = uploaded.publicUrl
+            if (!publicUrl) {
+              throw new Error(formatUploadError('storage', `No public URL returned for ${file.name}`))
+            }
+          } catch (uploadErr) {
+            console.error(`[gallery] uploadError on ${file.name}:`, uploadErr)
+            throw uploadErr
+          }
 
-          // 2) Insert DB row only after upload completes
-          const row = await insertGalleryRow(publicUrl, startOrder + i)
-          created.push(row)
-
-          // Instant list update
-          setItems((prev) => [...prev, row])
+          // 2) DB insert only after Storage succeeds
+          try {
+            const row = await insertGalleryRow(publicUrl, startOrder + i)
+            created.push(row)
+            setItems((prev) => [...prev, row])
+          } catch (dbErr) {
+            console.error(`[gallery] dbError on ${file.name}:`, dbErr)
+            throw dbErr
+          }
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
           console.error(`[gallery] failed on ${file.name}:`, err)
@@ -357,14 +385,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         />
       </div>
 
-      {pageError ? (
-        <div
-          role="alert"
-          className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-300"
-        >
-          {pageError}
-        </div>
-      ) : null}
+      <UploadErrorAlert message={pageError} onDismiss={() => setPageError(null)} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-[var(--text-secondary)]">
