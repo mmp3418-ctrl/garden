@@ -235,7 +235,7 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         <div>
           <h2 className="text-base font-bold text-[var(--text-primary)]">{dict.tabs.facilities}</h2>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            {items.length} · public.facilities · {dict.bilingualHint}
+            {items.length} · {dict.bilingualHint}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -408,7 +408,7 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
               />
               <div>
                 <span className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
-                  image_url
+                  صورة المرفق / Facility Image
                 </span>
                 <div className="flex flex-wrap items-center gap-3">
                   {drawer.image_url ? (
@@ -468,7 +468,7 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
                   checked={drawer.is_active}
                   onChange={(e) => setDrawer({ ...drawer, is_active: e.target.checked })}
                 />
-                Active / is_active
+                نشط / Active
               </label>
             </div>
             <button

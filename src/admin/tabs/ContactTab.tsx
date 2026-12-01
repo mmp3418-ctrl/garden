@@ -110,9 +110,7 @@ const ContactTab: FC<Props> = ({ dict, onToast, onSaved }) => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold">{dict.tabs.contact}</h2>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            {items.length} · public.management_contacts
-          </p>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">{items.length}</p>
         </div>
         <button
           type="button"
@@ -144,7 +142,7 @@ const ContactTab: FC<Props> = ({ dict, onToast, onSaved }) => {
               </p>
               <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-sky">
                 {item.type}
-                {(item.is_active ?? true) ? '' : ' · inactive'}
+                {(item.is_active ?? true) ? '' : ' · غير نشط / Inactive'}
               </p>
               <p className="mt-1 text-sm break-all" dir="ltr">
                 {item.value}
@@ -217,7 +215,7 @@ const ContactTab: FC<Props> = ({ dict, onToast, onSaved }) => {
               />
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
-                  type
+                  النوع / Type
                 </span>
                 <select
                   value={drawer.type}
@@ -226,13 +224,25 @@ const ContactTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                 >
                   {CONTACT_TYPES.map((type) => (
                     <option key={type} value={type}>
-                      {type}
+                      {type === 'phone'
+                        ? 'هاتف / Phone'
+                        : type === 'whatsapp'
+                          ? 'واتساب / WhatsApp'
+                          : type === 'email'
+                            ? 'بريد / Email'
+                            : type === 'address'
+                              ? 'عنوان / Address'
+                              : type === 'map'
+                                ? 'خريطة / Map'
+                                : type === 'social'
+                                  ? 'تواصل اجتماعي / Social'
+                                  : 'أخرى / Other'}
                     </option>
                   ))}
                 </select>
               </label>
               <AdminInput
-                label="value"
+                label="القيمة / Value"
                 value={drawer.value}
                 onChange={(e) => setDrawer({ ...drawer, value: e.target.value })}
                 dir="ltr"
@@ -244,7 +254,7 @@ const ContactTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                   checked={drawer.is_active}
                   onChange={(e) => setDrawer({ ...drawer, is_active: e.target.checked })}
                 />
-                Active / is_active
+                نشط / Active
               </label>
             </div>
             <button

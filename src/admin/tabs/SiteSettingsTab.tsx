@@ -193,7 +193,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
 
   const persistHeroUrl = async (url: string | null): Promise<string | null> => {
     if (!rowId && rowId !== 0) {
-      throw new Error(formatUploadError('database', 'No site_settings row loaded'))
+      throw new Error(formatUploadError('database', 'Could not load site settings'))
     }
     const stamp = new Date().toISOString()
     const payload = { hero_bg_url: url, updated_at: stamp }
@@ -221,10 +221,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
       const stored = await persistHeroUrl(publicUrl)
       if (!stored || !stored.startsWith('https://')) {
         throw new Error(
-          formatUploadError(
-            'database',
-            'site_settings.hero_bg_url was not confirmed by Supabase after save',
-          ),
+          formatUploadError('database', 'Main banner image was not saved. Please try again.'),
         )
       }
       setForm((prev) => ({ ...prev, hero_bg_url: stored }))
@@ -290,7 +287,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   const handleSave = async (event?: FormEvent): Promise<void> => {
     event?.preventDefault()
     if (!rowId && rowId !== 0) {
-      onToast({ type: 'error', message: 'No site_settings row loaded' })
+      onToast({ type: 'error', message: dict.error })
       return
     }
     setSaving(true)
@@ -318,7 +315,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
         .maybeSingle()
 
       if (error) throw new Error(error.message)
-      if (!fresh) throw new Error('site_settings update returned no row')
+      if (!fresh) throw new Error(dict.error)
 
       const synced = toForm(mapDbSiteSettings(fresh as SiteSettings))
       setForm(synced)
@@ -364,9 +361,9 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
       <UploadErrorAlert message={pageError} onDismiss={() => setPageError(null)} />
 
       <div className="space-y-5">
-        <SectionCard title="Site Name / اسم الموقع">
+        <SectionCard title="اسم الموقع / Site Name">
           <AdminInput
-            label="site_name"
+            label="اسم الموقع / Site Name"
             value={form.site_name}
             onChange={(e) => setField('site_name', e.target.value)}
             dir="ltr"
@@ -385,7 +382,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
           onSaved={onSaved}
         />
 
-        <SectionCard title={`${dict.sectionHero} / Hero Background`}>
+        <SectionCard title={dict.sectionHero}>
           <div className="mb-2 grid gap-4 lg:grid-cols-2">
             <div className="overflow-hidden rounded-xl border border-[var(--glass-border)] bg-[var(--bg-deep)]">
               {form.hero_bg_url ? (
@@ -397,7 +394,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                 />
               ) : (
                 <div className="flex aspect-[16/9] items-center justify-center text-sm text-[var(--text-muted)]">
-                  {dict.heroImage} (hero_bg_url)
+                  {dict.heroImage}
                 </div>
               )}
             </div>
@@ -452,7 +449,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
           <div className="space-y-4">
             <BilingualField
               dict={dict}
-              label="Hero Title"
+              label="عنوان الواجهة / Banner Title"
               valueAr={form.hero_title_ar}
               valueEn={form.hero_title_en}
               onChangeAr={(v) => setField('hero_title_ar', v)}
@@ -461,7 +458,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
             />
             <BilingualField
               dict={dict}
-              label="Hero Subtitle"
+              label="النص الداعم / Banner Subtitle"
               valueAr={form.hero_subtitle_ar}
               valueEn={form.hero_subtitle_en}
               onChangeAr={(v) => setField('hero_subtitle_ar', v)}
@@ -476,7 +473,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
           <div className="space-y-4">
             <BilingualField
               dict={dict}
-              label="About Title"
+              label="عنوان النبذة / About Title"
               valueAr={form.about_title_ar}
               valueEn={form.about_title_en}
               onChangeAr={(v) => setField('about_title_ar', v)}
@@ -485,7 +482,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
             />
             <BilingualField
               dict={dict}
-              label="About Text"
+              label="نص النبذة / About Text"
               valueAr={form.about_text_ar}
               valueEn={form.about_text_en}
               onChangeAr={(v) => setField('about_text_ar', v)}

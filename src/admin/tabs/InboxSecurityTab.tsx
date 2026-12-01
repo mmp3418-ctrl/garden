@@ -160,7 +160,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="flex items-center gap-2 text-base font-bold">
             <Mail size={18} className="text-cyan" />
-            Inbox · public.contact_messages
+            الوارد / Inbox
           </h3>
           <div className="flex flex-wrap gap-2">
             <button
@@ -259,7 +259,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
       <form onSubmit={(e) => void handleUpdateCredentials(e)} className="glass rounded-2xl p-5 sm:p-6">
         <h3 className="mb-1 flex items-center gap-2 text-base font-bold">
           <Lock size={18} className="text-cyan" />
-          {dict.securityTitle} · public.admin_credentials
+          {dict.securityTitle}
         </h3>
         <p className="mb-4 text-sm text-[var(--text-muted)]">{dict.securityHint}</p>
         <div className="grid gap-4 md:grid-cols-2">

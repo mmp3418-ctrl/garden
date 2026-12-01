@@ -78,13 +78,24 @@ export function resetFileInput(input: HTMLInputElement | null | undefined): void
   if (input) input.value = ''
 }
 
+function randomToken(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+    }
+  } catch {
+    /* fall through */
+  }
+  return Math.random().toString(36).slice(2, 10)
+}
+
 /**
- * Safe Storage object key:
- * `${folder}/${Date.now()}-${random}.${ext}`
+ * Safe Storage object key — never uses the original desktop filename.
+ * `${folder}/${Date.now()}-${uuid8}.${ext}`
  */
 export function buildMediaPath(folder: string, file: File): string {
   const ext = resolveExtension(file)
-  const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+  const safeName = `${Date.now()}-${randomToken()}.${ext}`
   const cleanFolder = folder.replace(/^\/+|\/+$/g, '') || 'uploads'
   return `${cleanFolder}/${safeName}`
 }

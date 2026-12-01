@@ -25,7 +25,7 @@ interface LogoManagerProps {
 
 async function persistLogoUrl(rowId: string | number, url: string | null): Promise<string | null> {
   if (rowId === '' || rowId == null) {
-    throw new Error(formatUploadError('database', 'No site_settings row loaded'))
+    throw new Error(formatUploadError('database', 'Could not load site settings'))
   }
   const stamp = new Date().toISOString()
   const payload = { logo_url: url, updated_at: stamp }
@@ -42,15 +42,13 @@ async function persistLogoUrl(rowId: string | number, url: string | null): Promi
     throw new Error(
       formatUploadError(
         'database',
-        updateError.message || 'Failed to save logo_url (check RLS on site_settings)',
+        updateError.message || 'Failed to save logo. Please try again.',
       ),
     )
   }
 
   if (!updated && url !== null) {
-    throw new Error(
-      formatUploadError('database', 'Failed to save logo_url (no matching site_settings row)'),
-    )
+    throw new Error(formatUploadError('database', 'Failed to save logo. Please try again.'))
   }
 
   return (updated as { logo_url?: string | null } | null)?.logo_url?.trim() || null
@@ -84,10 +82,7 @@ const LogoManager: FC<LogoManagerProps> = ({
       const stored = await persistLogoUrl(rowId, publicUrl)
       if (!stored || !stored.startsWith('https://')) {
         throw new Error(
-          formatUploadError(
-            'database',
-            'site_settings.logo_url was not confirmed by Supabase after save',
-          ),
+          formatUploadError('database', 'Logo was not saved. Please try again.'),
         )
       }
       // Only mutate UI after Supabase confirms the row

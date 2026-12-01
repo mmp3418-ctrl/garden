@@ -55,7 +55,7 @@ export async function fetchGalleryItems(): Promise<GalleryItem[]> {
     throw new Error(
       formatUploadError(
         'database',
-        error.message || `Could not load public.${GALLERY_TABLE}`,
+        error.message || 'Could not load gallery images.',
       ),
     )
   }
@@ -87,7 +87,7 @@ export async function insertGalleryItem(
   const imageUrl = publicUrl.trim()
   if (!imageUrl.startsWith('https://')) {
     throw new Error(
-      formatUploadError('storage', 'Cannot insert gallery row without a valid https:// public URL'),
+      formatUploadError('storage', 'Cannot save gallery image without a valid public URL'),
     )
   }
 
@@ -106,20 +106,12 @@ export async function insertGalleryItem(
   if (error) {
     console.error(`[gallery] dbError insert on ${GALLERY_TABLE}:`, error, payload)
     throw new Error(
-      formatUploadError(
-        'database',
-        error.message || `Failed to insert into public.${GALLERY_TABLE}`,
-      ),
+      formatUploadError('database', error.message || 'Failed to save gallery image.'),
     )
   }
 
   if (!data) {
-    throw new Error(
-      formatUploadError(
-        'database',
-        `Insert into public.${GALLERY_TABLE} returned no row`,
-      ),
-    )
+    throw new Error(formatUploadError('database', 'Gallery image was not saved.'))
   }
 
   return normalizeRow(data as Record<string, unknown>)

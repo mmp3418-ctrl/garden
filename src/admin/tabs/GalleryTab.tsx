@@ -106,25 +106,21 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
           const uploaded = await uploadImageToSupabase(file, 'gallery')
           if (!uploaded.publicUrl.startsWith('https://')) {
             throw new Error(
-              formatUploadError('storage', `No https:// public URL returned for ${file.name}`),
+              formatUploadError('storage', 'Upload succeeded but no public image URL was returned.'),
             )
           }
 
-          const title = file.name.replace(/\.[^.]+$/, '').slice(0, 80) || ''
-          const row = await insertGalleryItem(uploaded.publicUrl, 0, 'general', title)
+          const row = await insertGalleryItem(uploaded.publicUrl, 0, 'general', '')
           if (!row?.id || !row.image_url) {
             throw new Error(
-              formatUploadError(
-                'database',
-                `Insert into public.gallery_items did not return a saved row for ${file.name}`,
-              ),
+              formatUploadError('database', 'Gallery image was not saved. Please try again.'),
             )
           }
           created.push(row)
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
-          console.error(`[gallery] failed on ${file.name}:`, err)
-          failures.push(`${file.name}: ${message}`)
+          console.error('[gallery] upload failed:', err)
+          failures.push(message)
         }
       }
 
