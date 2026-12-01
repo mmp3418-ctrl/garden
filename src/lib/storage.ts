@@ -100,45 +100,9 @@ export function buildLogoPath(file: File): string {
   return buildMediaPath('logos', file)
 }
 
-async function uploadToBucket(
-  bucket: string,
-  path: string,
-  file: File,
-  contentType: string,
-): Promise<{ publicUrl: string; path: string; bucket: string }> {
-  const { data, error: uploadError } = await supabase.storage.from(bucket).upload(path, file, {
-    cacheControl: '3600',
-    upsert: true,
-    contentType,
-  })
-
-  if (uploadError) {
-    console.error(`[storage] uploadError (${bucket}/${path}):`, uploadError)
-    throw new Error(
-      formatUploadError('storage', uploadError.message || `Upload failed for bucket "${bucket}"`),
-    )
-  }
-
-  const storedPath = data?.path || path
-  const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(storedPath)
-  const publicUrl = urlData?.publicUrl?.trim() || ''
-
-  if (!publicUrl || !/^https?:\/\//i.test(publicUrl)) {
-    console.error('[storage] getPublicUrl returned invalid URL:', urlData)
-    throw new Error(
-      formatUploadError(
-        'storage',
-        `Upload to "${bucket}" succeeded but getPublicUrl returned an invalid URL`,
-      ),
-    )
-  }
-
-  return { publicUrl, path: storedPath, bucket }
-}
-
 /**
- * Shared upload helper for Logo, Hero Background, Gallery, and service images.
- * Prefers Storage bucket `images`, then `gallery`, then legacy `media`.
+ * Deterministic upload to the public `images` Storage bucket.
+ * Throws immediately on validation / uploadError / invalid public URL.
  */
 export async function uploadImageToSupabase(
   file: File,
@@ -149,7 +113,7 @@ export async function uploadImageToSupabase(
   if (!file) {
     throw new Error(formatUploadError('storage', 'No file selected'))
   }
-  if (!file.type?.startsWith('image/') && !isImageFile(file)) {
+  if (!file.type?.startsWith('image/')) {
     throw new Error(
       formatUploadError('storage', 'Invalid image file. Use PNG, JPG, WebP, GIF, or SVG.'),
     )
@@ -169,24 +133,39 @@ export async function uploadImageToSupabase(
 
   const path = buildMediaPath(folder, file)
   const contentType = resolveContentType(file)
-  const errors: string[] = []
+  const bucket = MEDIA_BUCKET
 
-  for (const bucket of STORAGE_BUCKETS) {
-    try {
-      return await uploadToBucket(bucket, path, file, contentType)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      console.error(`[storage] bucket "${bucket}" failed:`, err)
-      errors.push(`${bucket}: ${message}`)
-    }
+  const { data, error: uploadError } = await supabase.storage.from(bucket).upload(path, file, {
+    cacheControl: '3600',
+    upsert: true,
+    contentType,
+  })
+
+  if (uploadError) {
+    console.error(`[storage] uploadError (${bucket}/${path}):`, uploadError)
+    throw new Error(
+      formatUploadError(
+        'storage',
+        uploadError.message || `Upload failed for bucket "${bucket}"`,
+      ),
+    )
   }
 
-  throw new Error(
-    formatUploadError(
-      'storage',
-      `Upload failed. ${errors.join(' | ')}. Ensure a public Storage bucket named "${MEDIA_BUCKET}" (or "gallery") exists.`,
-    ),
-  )
+  const storedPath = data?.path || path
+  const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(storedPath)
+  const publicUrl = urlData?.publicUrl?.trim() || ''
+
+  if (!publicUrl.startsWith('https://')) {
+    console.error('[storage] getPublicUrl returned invalid URL:', urlData)
+    throw new Error(
+      formatUploadError(
+        'storage',
+        `getPublicUrl failed — expected https:// URL, got "${publicUrl || '(empty)'}"`,
+      ),
+    )
+  }
+
+  return { publicUrl, path: storedPath, bucket }
 }
 
 /** @deprecated Prefer uploadImageToSupabase — kept for existing call sites. */

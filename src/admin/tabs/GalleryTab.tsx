@@ -12,7 +12,6 @@ import {
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FC } from 'react'
 import SafeImage from '../../components/SafeImage'
 import {
-  countGalleryItems,
   deleteGalleryItem,
   fetchGalleryItems,
   insertGalleryItem,
@@ -100,40 +99,28 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     const failures: string[] = []
 
     try {
-      const startOrder =
-        items.reduce((max, item) => Math.max(max, item.sort_order ?? 0), 0) + 1
-
       for (let i = 0; i < list.length; i += 1) {
         const file = list[i]!
         setUploadProgress(`${i + 1} / ${list.length}`)
         try {
-          let publicUrl = ''
-          try {
-            const uploaded = await uploadImageToSupabase(file, 'gallery')
-            publicUrl = uploaded.publicUrl
-            if (!publicUrl) {
-              throw new Error(
-                formatUploadError('storage', `No public URL returned for ${file.name}`),
-              )
-            }
-          } catch (uploadErr) {
-            console.error(`[gallery] uploadError on ${file.name}:`, uploadErr)
-            throw uploadErr
+          const uploaded = await uploadImageToSupabase(file, 'gallery')
+          if (!uploaded.publicUrl.startsWith('https://')) {
+            throw new Error(
+              formatUploadError('storage', `No https:// public URL returned for ${file.name}`),
+            )
           }
 
-          try {
-            const row = await insertGalleryItem(
-              publicUrl,
-              startOrder + i,
-              'gallery',
-              file.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Gallery',
+          const title = file.name.replace(/\.[^.]+$/, '').slice(0, 80) || ''
+          const row = await insertGalleryItem(uploaded.publicUrl, 0, 'general', title)
+          if (!row?.id || !row.image_url) {
+            throw new Error(
+              formatUploadError(
+                'database',
+                `Insert into public.gallery_items did not return a saved row for ${file.name}`,
+              ),
             )
-            created.push(row)
-            setItems((prev) => [...prev, row])
-          } catch (dbErr) {
-            console.error(`[gallery] dbError on ${file.name}:`, dbErr)
-            throw dbErr
           }
+          created.push(row)
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
           console.error(`[gallery] failed on ${file.name}:`, err)
@@ -141,7 +128,10 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         }
       }
 
+      // Counter / success only after confirmed DB rows
       if (created.length > 0) {
+        await load()
+        onChanged?.()
         onToast({
           type: 'success',
           message:
@@ -149,13 +139,6 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
               ? `${dict.saved} (${created.length}/${list.length})`
               : dict.saved,
         })
-        onChanged?.()
-        await load()
-        try {
-          await countGalleryItems()
-        } catch {
-          /* counter refresh is handled by parent onChanged */
-        }
       }
 
       if (failures.length > 0) {

@@ -202,7 +202,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
     onToast({ type: 'success', message: dict.restored })
   }
 
-  const persistHeroUrl = async (url: string | null): Promise<void> => {
+  const persistHeroUrl = async (url: string | null): Promise<string | null> => {
     const stamp = new Date().toISOString()
     const id = rowId === 1 || rowId === '1' ? 1 : rowId
     const payload = {
@@ -211,24 +211,53 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
       updated_at: stamp,
     }
 
-    const { error: updateError } = await supabase
+    const { data: updated, error: updateError } = await supabase
       .from('site_settings')
       .update(payload)
       .eq('id', id)
+      .select('hero_bg_url')
+      .maybeSingle()
 
     if (updateError) {
       console.error('[hero] dbError update:', updateError)
-      const upsert = await supabase.from('site_settings').upsert({ id, ...payload })
-      if (upsert.error) {
-        console.error('[hero] dbError upsert:', upsert.error)
+      const { data: upserted, error: upsertError } = await supabase
+        .from('site_settings')
+        .upsert({ id, ...payload })
+        .select('hero_bg_url')
+        .single()
+
+      if (upsertError) {
+        console.error('[hero] dbError upsert:', upsertError)
         throw new Error(
           formatUploadError(
             'database',
-            upsert.error.message || 'Failed to save hero_bg_url (check RLS on site_settings)',
+            upsertError.message || 'Failed to save hero_bg_url (check RLS on site_settings)',
           ),
         )
       }
+
+      return (upserted as { hero_bg_url?: string | null } | null)?.hero_bg_url?.trim() || null
     }
+
+    if (!updated && url !== null) {
+      const { data: upserted, error: upsertError } = await supabase
+        .from('site_settings')
+        .upsert({ id, ...payload })
+        .select('hero_bg_url')
+        .single()
+
+      if (upsertError) {
+        throw new Error(
+          formatUploadError(
+            'database',
+            upsertError.message || 'Failed to save hero_bg_url (no site_settings row)',
+          ),
+        )
+      }
+      return (upserted as { hero_bg_url?: string | null } | null)?.hero_bg_url?.trim() || null
+    }
+
+    return (updated as { hero_bg_url?: string | null } | null)?.hero_bg_url?.trim() || null
   }
 
   const uploadHero = async (file: File): Promise<void> => {
@@ -237,10 +266,19 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
     try {
       const previous = form.hero_bg_url
       const { publicUrl } = await uploadImageToSupabase(file, 'hero')
-      setForm((prev) => ({ ...prev, hero_bg_url: publicUrl }))
-      await persistHeroUrl(publicUrl)
-      setBaseline((prev) => ({ ...prev, hero_bg_url: publicUrl }))
-      if (previous && previous !== publicUrl) {
+      const stored = await persistHeroUrl(publicUrl)
+      if (!stored || !stored.startsWith('https://')) {
+        throw new Error(
+          formatUploadError(
+            'database',
+            'site_settings.hero_bg_url was not confirmed by Supabase after save',
+          ),
+        )
+      }
+      // Only mutate UI after Supabase confirms the row
+      setForm((prev) => ({ ...prev, hero_bg_url: stored }))
+      setBaseline((prev) => ({ ...prev, hero_bg_url: stored }))
+      if (previous && previous !== stored) {
         try {
           await deleteMediaByPublicUrl(previous)
         } catch {

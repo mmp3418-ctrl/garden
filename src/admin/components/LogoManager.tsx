@@ -26,41 +26,55 @@ interface LogoManagerProps {
 async function persistLogoUrl(rowId: string | number, url: string | null): Promise<string | null> {
   const stamp = new Date().toISOString()
   const id = rowId === 1 || rowId === '1' ? 1 : rowId
+  const payload = { logo_url: url, updated_at: stamp }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from('site_settings')
-    .update({ logo_url: url, updated_at: stamp })
+    .update(payload)
     .eq('id', id)
+    .select('logo_url')
+    .maybeSingle()
 
   if (updateError) {
     console.error('[logo] dbError update:', updateError)
-    const upsert = await supabase.from('site_settings').upsert({
-      id,
-      logo_url: url,
-      updated_at: stamp,
-    })
-    if (upsert.error) {
-      console.error('[logo] dbError upsert:', upsert.error)
+    const { data: upserted, error: upsertError } = await supabase
+      .from('site_settings')
+      .upsert({ id, ...payload })
+      .select('logo_url')
+      .single()
+
+    if (upsertError) {
+      console.error('[logo] dbError upsert:', upsertError)
       throw new Error(
         formatUploadError(
           'database',
-          upsert.error.message || 'Failed to save logo_url (check RLS on site_settings)',
+          upsertError.message || 'Failed to save logo_url (check RLS on site_settings)',
         ),
       )
     }
+
+    return (upserted as { logo_url?: string | null } | null)?.logo_url?.trim() || null
   }
 
-  const { data, error } = await supabase
-    .from('site_settings')
-    .select('logo_url')
-    .eq('id', id)
-    .maybeSingle()
+  if (!updated && url !== null) {
+    const { data: upserted, error: upsertError } = await supabase
+      .from('site_settings')
+      .upsert({ id, ...payload })
+      .select('logo_url')
+      .single()
 
-  if (error) {
-    console.error('[logo] dbError select:', error)
-    throw new Error(formatUploadError('database', error.message))
+    if (upsertError) {
+      throw new Error(
+        formatUploadError(
+          'database',
+          upsertError.message || 'Failed to save logo_url (no site_settings row)',
+        ),
+      )
+    }
+    return (upserted as { logo_url?: string | null } | null)?.logo_url?.trim() || null
   }
-  return (data as { logo_url?: string | null } | null)?.logo_url?.trim() || null
+
+  return (updated as { logo_url?: string | null } | null)?.logo_url?.trim() || null
 }
 
 const LogoManager: FC<LogoManagerProps> = ({
@@ -89,10 +103,18 @@ const LogoManager: FC<LogoManagerProps> = ({
       const previous = logoUrl
       const { publicUrl } = await uploadImageToSupabase(file, 'logos')
       const stored = await persistLogoUrl(rowId, publicUrl)
-      const next = stored ?? publicUrl
-      onLogoChange(next)
+      if (!stored || !stored.startsWith('https://')) {
+        throw new Error(
+          formatUploadError(
+            'database',
+            'site_settings.logo_url was not confirmed by Supabase after save',
+          ),
+        )
+      }
+      // Only mutate UI after Supabase confirms the row
+      onLogoChange(stored)
       setBust(Date.now())
-      if (previous && previous !== next) {
+      if (previous && previous !== stored) {
         try {
           await deleteMediaByPublicUrl(previous)
         } catch {
