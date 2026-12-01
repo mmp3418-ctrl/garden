@@ -24,8 +24,7 @@ const Footer: FC = () => {
             </a>
           </div>
           <Link
-            to="/admin"
-            reloadDocument={false}
+            to="/"
             className="text-xs text-[var(--text-muted)] opacity-50 hover:opacity-100 hover:text-cyan"
           >
             {t.admin}

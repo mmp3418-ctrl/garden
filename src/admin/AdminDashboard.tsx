@@ -197,7 +197,7 @@ const AdminDashboard: FC = () => {
               type="button"
               onClick={() => {
                 signOut()
-                navigate('/admin', { replace: true })
+                navigate('/', { replace: true })
               }}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-red-400/30 bg-red-500/10 text-red-400"
               aria-label={dict.logout}
@@ -223,7 +223,7 @@ const AdminDashboard: FC = () => {
               <ThemeToggle />
             </div>
             <Link
-              to="/"
+              to="/site"
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 text-sm font-semibold text-sky transition hover:bg-white/10"
             >
               <ExternalLink size={15} />
@@ -233,7 +233,7 @@ const AdminDashboard: FC = () => {
               type="button"
               onClick={() => {
                 signOut()
-                navigate('/admin', { replace: true })
+                navigate('/', { replace: true })
               }}
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-300/40 bg-red-500/15 text-sm font-semibold text-red-200"
             >
