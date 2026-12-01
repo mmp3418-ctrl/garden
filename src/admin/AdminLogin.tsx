@@ -30,7 +30,7 @@ const AdminLogin: FC = () => {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-page px-4 py-10 text-primary">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(0,169,255,0.16),transparent_42%),radial-gradient(ellipse_at_bottom_left,rgba(0,71,171,0.18),transparent_45%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(35,61,39,0.28),transparent_42%),radial-gradient(ellipse_at_bottom_left,rgba(122,188,224,0.16),transparent_45%)]" />
       <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
         <LanguageToggle />
         <ThemeToggle />
@@ -63,7 +63,7 @@ const AdminLogin: FC = () => {
               onChange={(e) => setUsername(e.target.value)}
               dir="ltr"
               disabled={busy}
-              className="w-full min-h-12 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--glass-border-hover)] focus:ring-2 focus:ring-[#00A9FF]/20 disabled:opacity-60"
+              className="w-full min-h-12 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--glass-border-hover)] focus:ring-2 focus:ring-[var(--focus-ring)] disabled:opacity-60"
             />
           </label>
 
@@ -80,7 +80,7 @@ const AdminLogin: FC = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 dir="ltr"
                 disabled={busy}
-                className="w-full min-h-12 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-3 pe-20 text-sm outline-none focus:border-[var(--glass-border-hover)] focus:ring-2 focus:ring-[#00A9FF]/20 disabled:opacity-60"
+                className="w-full min-h-12 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-3 pe-20 text-sm outline-none focus:border-[var(--glass-border-hover)] focus:ring-2 focus:ring-[var(--focus-ring)] disabled:opacity-60"
               />
               <button
                 type="button"

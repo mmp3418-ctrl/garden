@@ -79,7 +79,7 @@ const LivePreview: FC<LivePreviewProps> = ({
           {content.hero_image_url ? (
             <img src={content.hero_image_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />
           ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_20%,rgba(0,169,255,0.35),transparent_45%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_20%,rgba(35,61,39,0.55),transparent_45%),radial-gradient(ellipse_at_80%_80%,rgba(122,188,224,0.25),transparent_40%)]" />
           )}
           <div className="relative space-y-2 p-5">
             <p className="font-display text-[11px] font-semibold text-cyan" dir="ltr">

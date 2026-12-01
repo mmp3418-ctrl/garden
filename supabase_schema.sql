@@ -1,4 +1,4 @@
--- Garden City L.L.C Admin — run in Supabase SQL Editor
+-- Garden City LLC. Admin — run in Supabase SQL Editor
 
 CREATE TABLE IF NOT EXISTS public.site_settings (
   id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),

@@ -131,7 +131,7 @@ const LogoManager: FC<LogoManagerProps> = ({
       </div>
 
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-        <div className="flex min-h-[5.5rem] w-full max-w-xs items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[#0B192C] px-4 py-3 sm:w-auto">
+        <div className="flex min-h-[5.5rem] w-full max-w-xs items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-navy px-4 py-3 sm:w-auto">
           {previewSrc ? (
             <img
               key={previewSrc}

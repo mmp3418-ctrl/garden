@@ -1,10 +1,18 @@
 @import 'tailwindcss';
 
+/* Garden City LLC. brand palette */
 @theme {
-  --color-navy: #0b192c;
-  --color-cyan: #00a9ff;
-  --color-teal: #0078d7;
-  --color-blue-deep: #0047ab;
+  --color-forest: #233d27;
+  --color-forest-hover: #1a2e1d;
+  --color-forest-light: #2f5235;
+  --color-forest-soft: #e8efe9;
+  --color-navy: #12103d;
+  --color-sky: #7abce0;
+  --color-sky-soft: #e8f4fb;
+  /* Legacy utility aliases → brand tokens */
+  --color-cyan: #7abce0;
+  --color-teal: #2f5235;
+  --color-blue-deep: #12103d;
   --font-arabic: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
   --font-display: 'Outfit', 'Cairo', sans-serif;
 }
@@ -12,42 +20,50 @@
 @layer base {
   :root,
   html[data-theme='dark'] {
-    --bg-base: #0b192c;
-    --bg-elevated: #12243a;
-    --bg-deep: #07111d;
+    --bg-base: #12103d;
+    --bg-elevated: #1a1848;
+    --bg-deep: #0c0b28;
     --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
-    --glass-bg: rgb(255 255 255 / 0.04);
-    --glass-bg-hover: rgb(255 255 255 / 0.08);
-    --glass-border: rgb(255 255 255 / 0.1);
-    --glass-border-hover: rgb(0 169 255 / 0.5);
-    --nav-bg: rgb(11 25 44 / 0.85);
+    --text-secondary: #d4dce8;
+    --text-muted: #9aa8bd;
+    --glass-bg: rgb(255 255 255 / 0.05);
+    --glass-bg-hover: rgb(255 255 255 / 0.09);
+    --glass-border: rgb(255 255 255 / 0.12);
+    --glass-border-hover: rgb(122 188 224 / 0.55);
+    --nav-bg: rgb(18 16 61 / 0.92);
     --nav-border: rgb(255 255 255 / 0.1);
     --nav-shadow: none;
     --nav-control-bg: rgb(255 255 255 / 0.08);
     --nav-control-border: rgb(255 255 255 / 0.14);
-    --shadow-glass: 0 12px 40px rgb(0 0 0 / 0.38);
+    --shadow-glass: 0 12px 40px rgb(0 0 0 / 0.4);
+    --brand-primary: #233d27;
+    --brand-primary-hover: #1a2e1d;
+    --brand-accent: #7abce0;
+    --focus-ring: rgb(35 61 39 / 0.35);
     color-scheme: dark;
   }
 
   html[data-theme='light'] {
-    --bg-base: #f8fafc;
-    --bg-elevated: #f1f5f9;
-    --bg-deep: #e2e8f0;
-    --text-primary: #0b192c;
+    --bg-base: #f7faf7;
+    --bg-elevated: #eef4ef;
+    --bg-deep: #e2ebe3;
+    --text-primary: #12103d;
     --text-secondary: #334155;
     --text-muted: #64748b;
-    --glass-bg: rgb(255 255 255 / 0.85);
-    --glass-bg-hover: rgb(255 255 255 / 0.95);
-    --glass-border: rgb(226 232 240 / 1);
-    --glass-border-hover: rgb(0 169 255 / 0.45);
-    --nav-bg: rgb(255 255 255 / 0.9);
-    --nav-border: rgb(226 232 240 / 0.8);
-    --nav-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+    --glass-bg: rgb(255 255 255 / 0.88);
+    --glass-bg-hover: rgb(255 255 255 / 0.96);
+    --glass-border: rgb(210 222 212 / 1);
+    --glass-border-hover: rgb(35 61 39 / 0.45);
+    --nav-bg: rgb(255 255 255 / 0.94);
+    --nav-border: rgb(210 222 212 / 0.9);
+    --nav-shadow: 0 1px 2px rgb(18 16 61 / 0.06);
     --nav-control-bg: rgb(255 255 255 / 0.95);
-    --nav-control-border: rgb(226 232 240 / 0.95);
-    --shadow-glass: 0 12px 40px rgb(15 23 42 / 0.08);
+    --nav-control-border: rgb(210 222 212 / 0.95);
+    --shadow-glass: 0 12px 40px rgb(18 16 61 / 0.08);
+    --brand-primary: #233d27;
+    --brand-primary-hover: #1a2e1d;
+    --brand-accent: #7abce0;
+    --focus-ring: rgb(35 61 39 / 0.28);
     color-scheme: light;
   }
 
@@ -90,6 +106,11 @@
   select {
     font: inherit;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
 }
 
 @layer utilities {
@@ -131,7 +152,23 @@
   }
 
   .bg-brand-gradient {
-    background: linear-gradient(135deg, #00a9ff 0%, #0078d7 52%, #0047ab 100%);
+    background: linear-gradient(135deg, #2f5235 0%, #233d27 48%, #1a2e1d 100%);
+  }
+
+  .bg-brand-primary {
+    background-color: #233d27;
+  }
+
+  .bg-brand-primary:hover {
+    background-color: #1a2e1d;
+  }
+
+  .text-brand {
+    color: #233d27;
+  }
+
+  .text-sky {
+    color: #7abce0;
   }
 
   .section-pad {

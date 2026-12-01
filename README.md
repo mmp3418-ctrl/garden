@@ -1,6 +1,6 @@
-# Garden City L.L.C
+# Garden City LLC.
 
-Corporate website for **Garden City L.L.C** — Tourism Investment Cooperation.
+Corporate website for **Garden City LLC.** — Tourism Investment Cooperation.
 
 ## Features
 

@@ -160,7 +160,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={dict.searchMessages}
-          className="w-full min-h-11 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3.5 py-2.5 text-sm outline-none focus:border-[var(--glass-border-hover)] focus:ring-2 focus:ring-[#00A9FF]/20"
+          className="w-full min-h-11 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3.5 py-2.5 text-sm outline-none focus:border-[var(--glass-border-hover)] focus:ring-2 focus:ring-[var(--focus-ring)]"
         />
 
         {visible.length === 0 ? (

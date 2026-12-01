@@ -138,7 +138,7 @@ const AdminDashboard: FC = () => {
             onClick={() => setActiveTab(id)}
             className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-start text-sm font-semibold transition ${
               active
-                ? 'bg-brand-gradient text-white shadow-[0_8px_24px_rgba(0,169,255,0.22)]'
+                ? 'bg-brand-gradient text-white shadow-[0_8px_24px_rgba(35,61,39,0.35)]'
                 : 'text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]'
             }`}
           >
@@ -166,7 +166,7 @@ const AdminDashboard: FC = () => {
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-page text-primary">
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(0,169,255,0.07),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(0,71,171,0.09),transparent_40%)]" />
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(35,61,39,0.22),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(122,188,224,0.12),transparent_40%)]" />
 
       <header className="nav-shell sticky top-0 z-40 lg:hidden">
         <div className="flex items-center justify-between gap-2 px-4 py-3">
