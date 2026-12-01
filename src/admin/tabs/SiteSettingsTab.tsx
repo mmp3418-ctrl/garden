@@ -12,7 +12,12 @@ import {
 } from 'react'
 import SafeImage from '../../components/SafeImage'
 import { OFFICIAL_TEXT, type OfficialTextKey } from '../../data/officialContent'
-import { deleteMediaByPublicUrl, formatUploadError, uploadMediaFile } from '../../lib/storage'
+import {
+  deleteMediaByPublicUrl,
+  formatUploadError,
+  resetFileInput,
+  uploadImageToSupabase,
+} from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import type { SiteSettings } from '../../types'
 import { withCacheBust } from '../../utils/mediaUrl'
@@ -144,10 +149,10 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   const [baseline, setBaseline] = useState<FormState>(toForm(mapDbSiteSettings(null)))
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [uploading, setUploading] = useState(false)
+  const [heroUploading, setHeroUploading] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const heroInputRef = useRef<HTMLInputElement>(null)
 
   const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(baseline), [form, baseline])
 
@@ -199,53 +204,41 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
 
   const persistHeroUrl = async (url: string | null): Promise<void> => {
     const stamp = new Date().toISOString()
-    // Write both columns so website readers of either field stay in sync
-    const { error: dbError } = await supabase
-      .from('site_settings')
-      .update({ hero_bg_url: url, hero_image_url: url, updated_at: stamp })
-      .eq('id', rowId)
+    const id = rowId === 1 || rowId === '1' ? 1 : rowId
+    const payload = {
+      hero_bg_url: url,
+      hero_image_url: url,
+      updated_at: stamp,
+    }
 
-    if (dbError) {
-      console.error('[hero] dbError:', dbError)
-      throw new Error(
-        formatUploadError(
-          'database',
-          dbError.message || 'Failed to save hero_bg_url (check RLS on site_settings)',
-        ),
-      )
+    const { error: updateError } = await supabase
+      .from('site_settings')
+      .update(payload)
+      .eq('id', id)
+
+    if (updateError) {
+      console.error('[hero] dbError update:', updateError)
+      const upsert = await supabase.from('site_settings').upsert({ id, ...payload })
+      if (upsert.error) {
+        console.error('[hero] dbError upsert:', upsert.error)
+        throw new Error(
+          formatUploadError(
+            'database',
+            upsert.error.message || 'Failed to save hero_bg_url (check RLS on site_settings)',
+          ),
+        )
+      }
     }
   }
 
   const uploadHero = async (file: File): Promise<void> => {
-    if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|svg)$/i.test(file.name)) {
-      const message = formatUploadError('storage', 'Invalid image file')
-      setPageError(message)
-      onToast({ type: 'error', message })
-      return
-    }
-    setUploading(true)
+    setHeroUploading(true)
     setPageError(null)
     try {
       const previous = form.hero_bg_url
-      let publicUrl = ''
-      try {
-        const uploaded = await uploadMediaFile('hero', file)
-        publicUrl = uploaded.publicUrl
-        if (!publicUrl) {
-          throw new Error(formatUploadError('storage', 'Hero upload returned an empty public URL'))
-        }
-      } catch (uploadErr) {
-        console.error('[hero] uploadError:', uploadErr)
-        throw uploadErr
-      }
-
+      const { publicUrl } = await uploadImageToSupabase(file, 'hero')
       setForm((prev) => ({ ...prev, hero_bg_url: publicUrl }))
-      try {
-        await persistHeroUrl(publicUrl)
-      } catch (dbErr) {
-        console.error('[hero] dbError:', dbErr)
-        throw dbErr
-      }
+      await persistHeroUrl(publicUrl)
       setBaseline((prev) => ({ ...prev, hero_bg_url: publicUrl }))
       if (previous && previous !== publicUrl) {
         try {
@@ -262,26 +255,29 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
       setPageError(message)
       onToast({ type: 'error', message })
     } finally {
-      setUploading(false)
+      setHeroUploading(false)
+      resetFileInput(heroInputRef.current)
     }
   }
 
   const handleUpload = (event: ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0]
-    event.target.value = ''
+    resetFileInput(event.currentTarget)
     if (file) void uploadHero(file)
   }
 
   const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
     event.preventDefault()
     setDragging(false)
+    if (heroUploading) return
     const file = event.dataTransfer.files?.[0]
     if (file) void uploadHero(file)
   }
 
   const handleRemoveHero = async (): Promise<void> => {
     if (!form.hero_bg_url) return
-    setUploading(true)
+    setHeroUploading(true)
+    setPageError(null)
     try {
       const previous = form.hero_bg_url
       await persistHeroUrl(null)
@@ -295,9 +291,11 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
       onToast({ type: 'success', message: dict.saved })
       onSaved?.()
     } catch (err) {
-      onToast({ type: 'error', message: err instanceof Error ? err.message : dict.error })
+      const message = err instanceof Error ? err.message : dict.error
+      setPageError(message)
+      onToast({ type: 'error', message })
     } finally {
-      setUploading(false)
+      setHeroUploading(false)
     }
   }
 
@@ -431,12 +429,12 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                 }`}
               >
                 <input
-                  ref={inputRef}
+                  ref={heroInputRef}
                   id="hero-upload-input"
                   type="file"
                   accept="image/*"
                   className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
-                  disabled={uploading}
+                  disabled={heroUploading}
                   onChange={handleUpload}
                 />
                 <UploadCloud className="relative z-10 text-cyan" size={24} />
@@ -444,11 +442,11 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                 <label
                   htmlFor="hero-upload-input"
                   className={`relative z-30 inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold ${
-                    uploading ? 'pointer-events-none opacity-70' : 'cursor-pointer'
+                    heroUploading ? 'pointer-events-none opacity-70' : 'cursor-pointer'
                   }`}
                 >
                   <ImagePlus size={15} />
-                  {uploading ? dict.uploading : dict.upload}
+                  {heroUploading ? dict.uploading : dict.upload}
                 </label>
                 {form.hero_bg_url ? (
                   <button

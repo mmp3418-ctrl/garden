@@ -22,7 +22,8 @@ import {
   deleteMediaByPublicUrl,
   formatUploadError,
   isImageFile,
-  uploadMediaFile,
+  resetFileInput,
+  uploadImageToSupabase,
 } from '../../lib/storage'
 import type { GalleryItem } from '../../types'
 import { withCacheBust } from '../../utils/mediaUrl'
@@ -108,7 +109,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         try {
           let publicUrl = ''
           try {
-            const uploaded = await uploadMediaFile('gallery', file)
+            const uploaded = await uploadImageToSupabase(file, 'gallery')
             publicUrl = uploaded.publicUrl
             if (!publicUrl) {
               throw new Error(
@@ -175,8 +176,9 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
 
   const handleUpload = (event: ChangeEvent<HTMLInputElement>): void => {
     const files = event.target.files
-    event.target.value = ''
-    if (files?.length) void uploadFiles(files)
+    const list = files ? Array.from(files) : []
+    resetFileInput(event.currentTarget)
+    if (list.length) void uploadFiles(list)
   }
 
   const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
@@ -196,7 +198,7 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
       onToast({ type: 'error', message })
       return
     }
-    input.value = ''
+    resetFileInput(input)
     input.click()
   }
 

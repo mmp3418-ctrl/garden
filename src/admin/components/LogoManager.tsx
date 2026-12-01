@@ -2,14 +2,17 @@ import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type FC } from 'react'
 import SafeImage from '../../components/SafeImage'
 import { BRAND_NAME } from '../../data/content'
-import { deleteMediaByPublicUrl, formatUploadError, uploadLogoFile } from '../../lib/storage'
+import {
+  deleteMediaByPublicUrl,
+  formatUploadError,
+  resetFileInput,
+  uploadImageToSupabase,
+} from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import { withCacheBust } from '../../utils/mediaUrl'
 import type { AdminDictionary } from '../i18n'
 import type { ToastState } from './AdminToast'
 import UploadErrorAlert from './UploadErrorAlert'
-
-const ACCEPTED = 'image/png,image/jpeg,image/jpg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg'
 
 interface LogoManagerProps {
   dict: AdminDictionary
@@ -27,7 +30,7 @@ async function persistLogoUrl(rowId: string | number, url: string | null): Promi
   const { error: updateError } = await supabase
     .from('site_settings')
     .update({ logo_url: url, updated_at: stamp })
-    .eq('id', rowId)
+    .eq('id', id)
 
   if (updateError) {
     console.error('[logo] dbError update:', updateError)
@@ -68,10 +71,10 @@ const LogoManager: FC<LogoManagerProps> = ({
   onToast,
   onSaved,
 }) => {
-  const [busy, setBusy] = useState(false)
+  const [logoUploading, setLogoUploading] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
   const [bust, setBust] = useState(() => Date.now())
-  const inputRef = useRef<HTMLInputElement>(null)
+  const logoInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     setBust(Date.now())
@@ -80,38 +83,13 @@ const LogoManager: FC<LogoManagerProps> = ({
   const previewSrc = logoUrl ? withCacheBust(logoUrl, bust) : ''
 
   const upload = async (file: File): Promise<void> => {
-    if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|svg)$/i.test(file.name)) {
-      const message = formatUploadError('storage', 'Invalid image file (use PNG, JPG, WebP, or SVG)')
-      setPageError(message)
-      onToast({ type: 'error', message })
-      return
-    }
-
-    setBusy(true)
+    setLogoUploading(true)
     setPageError(null)
     try {
       const previous = logoUrl
-      let publicUrl = ''
-      try {
-        const uploaded = await uploadLogoFile(file)
-        publicUrl = uploaded.publicUrl
-        if (!publicUrl) {
-          throw new Error(formatUploadError('storage', 'Logo upload returned an empty public URL'))
-        }
-      } catch (uploadErr) {
-        console.error('[logo] uploadError:', uploadErr)
-        throw uploadErr
-      }
-
-      let next = publicUrl
-      try {
-        const stored = await persistLogoUrl(rowId, publicUrl)
-        next = stored ?? publicUrl
-      } catch (dbErr) {
-        console.error('[logo] dbError:', dbErr)
-        throw dbErr
-      }
-
+      const { publicUrl } = await uploadImageToSupabase(file, 'logos')
+      const stored = await persistLogoUrl(rowId, publicUrl)
+      const next = stored ?? publicUrl
       onLogoChange(next)
       setBust(Date.now())
       if (previous && previous !== next) {
@@ -129,20 +107,22 @@ const LogoManager: FC<LogoManagerProps> = ({
       setPageError(message)
       onToast({ type: 'error', message })
     } finally {
-      setBusy(false)
+      setLogoUploading(false)
+      resetFileInput(logoInputRef.current)
     }
   }
 
   const handleFile = (event: ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0]
-    event.target.value = ''
+    resetFileInput(event.currentTarget)
     if (file) void upload(file)
   }
 
   const handleRemove = async (): Promise<void> => {
     if (!logoUrl) return
     if (!window.confirm(dict.confirmDelete)) return
-    setBusy(true)
+    setLogoUploading(true)
+    setPageError(null)
     try {
       const previous = logoUrl
       await persistLogoUrl(rowId, null)
@@ -161,7 +141,7 @@ const LogoManager: FC<LogoManagerProps> = ({
       setPageError(message)
       onToast({ type: 'error', message })
     } finally {
-      setBusy(false)
+      setLogoUploading(false)
     }
   }
 
@@ -195,27 +175,28 @@ const LogoManager: FC<LogoManagerProps> = ({
         </div>
 
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => inputRef.current?.click()}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl btn-primary px-5 text-sm font-bold disabled:opacity-70"
+          <label
+            htmlFor="logo-upload-input"
+            className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl btn-primary px-5 text-sm font-bold ${
+              logoUploading ? 'pointer-events-none opacity-70' : ''
+            }`}
           >
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
-            {busy ? dict.logoUploading : dict.upload}
-          </button>
+            {logoUploading ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
+            {logoUploading ? dict.logoUploading : dict.upload}
+          </label>
           <input
-            ref={inputRef}
+            ref={logoInputRef}
+            id="logo-upload-input"
             type="file"
-            accept={ACCEPTED}
-            className="hidden"
-            disabled={busy}
+            accept="image/*"
+            className="sr-only"
+            disabled={logoUploading}
             onChange={handleFile}
           />
           {logoUrl ? (
             <button
               type="button"
-              disabled={busy}
+              disabled={logoUploading}
               onClick={() => void handleRemove()}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-5 text-sm font-semibold text-red-400 disabled:opacity-70"
             >

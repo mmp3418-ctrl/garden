@@ -5,6 +5,8 @@ import {
   supabase,
 } from './supabase'
 
+const MAX_IMAGE_BYTES = 12 * 1024 * 1024 // 12 MB
+
 /** Tag upload failures so the UI can show Storage vs Database vs Config clearly. */
 export type UploadFailureKind = 'storage' | 'database' | 'config' | 'unknown'
 
@@ -74,25 +76,28 @@ function resolveContentType(file: File): string {
 }
 
 export function isImageFile(file: File): boolean {
-  if (file.type.startsWith('image/')) return true
+  if (file.type?.startsWith('image/')) return true
   return /\.(png|jpe?g|webp|gif|svg|bmp|heic|heif)$/i.test(file.name)
 }
 
+/** Reset a file input so the same file can be selected again. */
+export function resetFileInput(input: HTMLInputElement | null | undefined): void {
+  if (input) input.value = ''
+}
+
 /**
- * Safe Storage object key — never includes original filename (Arabic/spaces/symbols).
- * Pattern: folder/timestamp-random.ext
+ * Safe Storage object key:
+ * `${folder}/${Date.now()}-${random}.${ext}`
  */
 export function buildMediaPath(folder: string, file: File): string {
-  const fileExt = resolveExtension(file)
-  const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`
+  const ext = resolveExtension(file)
+  const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
   const cleanFolder = folder.replace(/^\/+|\/+$/g, '') || 'uploads'
   return `${cleanFolder}/${safeName}`
 }
 
 export function buildLogoPath(file: File): string {
-  const fileExt = resolveExtension(file) || 'png'
-  const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`
-  return `logos/${safeName}`
+  return buildMediaPath('logos', file)
 }
 
 async function uploadToBucket(
@@ -110,10 +115,7 @@ async function uploadToBucket(
   if (uploadError) {
     console.error(`[storage] uploadError (${bucket}/${path}):`, uploadError)
     throw new Error(
-      formatUploadError(
-        'storage',
-        uploadError.message || `Upload failed for bucket "${bucket}"`,
-      ),
+      formatUploadError('storage', uploadError.message || `Upload failed for bucket "${bucket}"`),
     )
   }
 
@@ -135,15 +137,37 @@ async function uploadToBucket(
 }
 
 /**
- * Upload to `images`, then `gallery`, then legacy `media`.
- * Always surfaces the exact Supabase error(s) if all fail.
+ * Shared upload helper for Logo, Hero Background, Gallery, and service images.
+ * Prefers Storage bucket `images`, then `gallery`, then legacy `media`.
  */
-async function uploadToPath(
-  path: string,
+export async function uploadImageToSupabase(
   file: File,
+  folder: string,
 ): Promise<{ publicUrl: string; path: string; bucket: string }> {
   assertSupabaseConfig()
 
+  if (!file) {
+    throw new Error(formatUploadError('storage', 'No file selected'))
+  }
+  if (!file.type?.startsWith('image/') && !isImageFile(file)) {
+    throw new Error(
+      formatUploadError('storage', 'Invalid image file. Use PNG, JPG, WebP, GIF, or SVG.'),
+    )
+  }
+  if (file.size <= 0) {
+    throw new Error(formatUploadError('storage', 'Selected file is empty'))
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    const mb = (file.size / (1024 * 1024)).toFixed(1)
+    throw new Error(
+      formatUploadError(
+        'storage',
+        `Image is too large (${mb} MB). Maximum allowed size is 12 MB.`,
+      ),
+    )
+  }
+
+  const path = buildMediaPath(folder, file)
   const contentType = resolveContentType(file)
   const errors: string[] = []
 
@@ -160,28 +184,24 @@ async function uploadToPath(
   throw new Error(
     formatUploadError(
       'storage',
-      `Upload failed. ${errors.join(' | ')}. Create a public bucket named "${MEDIA_BUCKET}" (or "gallery") in Supabase Storage.`,
+      `Upload failed. ${errors.join(' | ')}. Ensure a public Storage bucket named "${MEDIA_BUCKET}" (or "gallery") exists.`,
     ),
   )
 }
 
+/** @deprecated Prefer uploadImageToSupabase — kept for existing call sites. */
 export async function uploadMediaFile(
   folder: string,
   file: File,
 ): Promise<{ publicUrl: string; path: string; bucket: string }> {
-  if (!file) {
-    throw new Error(formatUploadError('storage', 'No file selected'))
-  }
-  return uploadToPath(buildMediaPath(folder, file), file)
+  return uploadImageToSupabase(file, folder)
 }
 
+/** @deprecated Prefer uploadImageToSupabase(file, 'logos') */
 export async function uploadLogoFile(
   file: File,
 ): Promise<{ publicUrl: string; path: string; bucket: string }> {
-  if (!file) {
-    throw new Error(formatUploadError('storage', 'No file selected'))
-  }
-  return uploadToPath(buildLogoPath(file), file)
+  return uploadImageToSupabase(file, 'logos')
 }
 
 export function extractStoragePathFromPublicUrl(publicUrl: string): {

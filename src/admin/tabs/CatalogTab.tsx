@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FC, type FormEvent 
 import SafeImage from '../../components/SafeImage'
 import ServiceIcon, { SERVICE_ICON_OPTIONS } from '../../components/ServiceIcon'
 import { OFFICIAL_FACILITIES } from '../../data/officialContent'
-import { deleteMediaByPublicUrl, uploadMediaFile } from '../../lib/storage'
+import { deleteMediaByPublicUrl, resetFileInput, uploadImageToSupabase } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import type { ServiceCategory, ServiceRow } from '../../types'
 import { withCacheBust } from '../../utils/mediaUrl'
@@ -132,7 +132,7 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
     setUploadingImage(true)
     try {
       const previous = drawer.image_url
-      const { publicUrl } = await uploadMediaFile('services', file)
+      const { publicUrl } = await uploadImageToSupabase(file, 'services')
       if (!publicUrl) throw new Error('Empty public URL from Storage')
       setDrawer({ ...drawer, image_url: publicUrl })
       if (previous && previous !== publicUrl) {
@@ -146,6 +146,7 @@ const CatalogTab: FC<Props> = ({ dict, category, onToast, onChanged }) => {
       onToast({ type: 'error', message: err instanceof Error ? err.message : dict.error })
     } finally {
       setUploadingImage(false)
+      resetFileInput(imageInputRef.current)
     }
   }
 
