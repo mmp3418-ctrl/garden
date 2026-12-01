@@ -1,4 +1,4 @@
-import { Eye, EyeOff, ImagePlus, RotateCcw, Trash2, UploadCloud } from 'lucide-react'
+import { ImagePlus, RotateCcw, Trash2, UploadCloud } from 'lucide-react'
 import {
   useEffect,
   useMemo,
@@ -14,12 +14,11 @@ import SafeImage from '../../components/SafeImage'
 import { officialSettingsDefaults, OFFICIAL_TEXT, type OfficialTextKey } from '../../data/officialContent'
 import { deleteMediaByPublicUrl, formatUploadError, uploadMediaFile } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
-import type { ServiceRow, SiteSettings } from '../../types'
+import type { SiteSettings } from '../../types'
 import { withCacheBust } from '../../utils/mediaUrl'
 import { mergeSettings } from '../../utils/siteSettings'
 import { AdminTextarea } from '../components/AdminField'
 import type { ToastState } from '../components/AdminToast'
-import LivePreview, { type PreviewContent } from '../components/LivePreview'
 import LogoManager from '../components/LogoManager'
 import UploadErrorAlert from '../components/UploadErrorAlert'
 import type { AdminDictionary } from '../i18n'
@@ -30,7 +29,22 @@ interface Props {
   onSaved?: () => void
 }
 
-type FormState = PreviewContent & { logo_url: string }
+type FormState = {
+  hero_title_ar: string
+  hero_title_en: string
+  hero_subtitle_ar: string
+  hero_subtitle_en: string
+  main_heading_ar: string
+  main_heading_en: string
+  complex_overview_ar: string
+  complex_overview_en: string
+  facilities_heading_ar: string
+  facilities_heading_en: string
+  facilities_intro_ar: string
+  facilities_intro_en: string
+  hero_image_url: string
+  logo_url: string
+}
 type TextFieldKey = Exclude<keyof FormState, 'hero_image_url' | 'logo_url'>
 
 function toForm(settings: SiteSettings): FormState {
@@ -132,19 +146,13 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   const [uploading, setUploading] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [showPreview, setShowPreview] = useState(true)
-  const [previewLang, setPreviewLang] = useState<'ar' | 'en'>('ar')
-  const [previewServices, setPreviewServices] = useState<ServiceRow[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
 
   const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(baseline), [form, baseline])
 
   const load = async (): Promise<void> => {
     setLoading(true)
-    const [settingsRes, servicesRes] = await Promise.all([
-      supabase.from('site_settings').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('services').select('*').order('sort_order', { ascending: true }),
-    ])
+    const settingsRes = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle()
 
     if (settingsRes.error) {
       onToast({ type: 'error', message: settingsRes.error.message || dict.error })
@@ -167,7 +175,6 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
     setForm(next)
     setBaseline(next)
     if (row) setRowId(row.id)
-    setPreviewServices((servicesRes.data as ServiceRow[]) ?? [])
     setLoading(false)
   }
 
@@ -375,14 +382,6 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowPreview((v) => !v)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--glass-border)] px-3 text-sm font-semibold"
-          >
-            {showPreview ? <EyeOff size={14} /> : <Eye size={14} />}
-            {showPreview ? dict.hidePreview : dict.showPreview}
-          </button>
-          <button
-            type="button"
             disabled={saving || !dirty}
             onClick={() => void handleSave()}
             className="hidden min-h-[44px] items-center justify-center rounded-xl btn-primary px-5 text-sm font-bold disabled:opacity-50 lg:inline-flex"
@@ -394,8 +393,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
 
       <UploadErrorAlert message={pageError} onDismiss={() => setPageError(null)} />
 
-      <div className={`grid gap-5 ${showPreview ? 'xl:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]' : ''}`}>
-        <div className="space-y-5">
+      <div className="space-y-5">
           <LogoManager
             dict={dict}
             rowId={rowId}
@@ -431,27 +429,39 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                 }}
                 onDragLeave={() => setDragging(false)}
                 onDrop={handleDrop}
-                className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center ${
+                className={`relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 border-dashed px-4 py-8 text-center ${
                   dragging ? 'border-cyan bg-cyan/10' : 'border-[var(--glass-border)]'
                 }`}
               >
-                <UploadCloud className="text-cyan" size={24} />
-                <p className="text-sm text-[var(--text-secondary)]">{dict.dropHint}</p>
-                <button
-                  type="button"
+                <input
+                  ref={inputRef}
+                  id="hero-upload-input"
+                  type="file"
+                  accept="image/*"
+                  className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
                   disabled={uploading}
-                  onClick={() => inputRef.current?.click()}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold disabled:opacity-70"
+                  onChange={handleUpload}
+                />
+                <UploadCloud className="relative z-10 text-cyan" size={24} />
+                <p className="relative z-10 text-sm text-[var(--text-secondary)]">{dict.dropHint}</p>
+                <label
+                  htmlFor="hero-upload-input"
+                  className={`relative z-30 inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold ${
+                    uploading ? 'pointer-events-none opacity-70' : 'cursor-pointer'
+                  }`}
                 >
                   <ImagePlus size={15} />
                   {uploading ? dict.uploading : dict.upload}
-                </button>
-                <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} />
+                </label>
                 {form.hero_image_url ? (
                   <button
                     type="button"
-                    onClick={() => void handleRemoveHero()}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-3 text-sm font-semibold text-red-400"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      void handleRemoveHero()
+                    }}
+                    className="relative z-30 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-3 text-sm font-semibold text-red-400"
                   >
                     <Trash2 size={14} />
                     {dict.remove}
@@ -530,19 +540,6 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
               />
             </div>
           </SectionCard>
-        </div>
-
-        {showPreview ? (
-          <div className="xl:sticky xl:top-6 xl:self-start">
-            <LivePreview
-              dict={dict}
-              content={form}
-              previewLang={previewLang}
-              onPreviewLangChange={setPreviewLang}
-              services={previewServices}
-            />
-          </div>
-        ) : null}
       </div>
 
       {/* Mobile sticky save */}

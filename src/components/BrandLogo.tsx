@@ -11,7 +11,7 @@ interface BrandLogoProps {
   compact?: boolean
 }
 
-const BrandLogo: FC<BrandLogoProps> = ({ to = '/site', compact = false }) => {
+const BrandLogo: FC<BrandLogoProps> = ({ to = null, compact = false }) => {
   const { settings } = useSite()
   const logoUrl = settings.logo_url?.trim() || null
   const src = logoUrl ? withCacheBust(logoUrl) : null

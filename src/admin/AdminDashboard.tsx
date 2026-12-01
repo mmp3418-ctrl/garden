@@ -1,6 +1,5 @@
 import {
   Briefcase,
-  ExternalLink,
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
@@ -10,7 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FC } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import LanguageToggle from '../components/LanguageToggle'
 import SafeImage from '../components/SafeImage'
 import ThemeToggle from '../components/ThemeToggle'
@@ -222,13 +221,6 @@ const AdminDashboard: FC = () => {
               <LanguageToggle />
               <ThemeToggle />
             </div>
-            <Link
-              to="/site"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 text-sm font-semibold text-sky transition hover:bg-white/10"
-            >
-              <ExternalLink size={15} />
-              {language === 'ar' ? 'عرض الموقع' : 'View website'}
-            </Link>
             <button
               type="button"
               onClick={() => {

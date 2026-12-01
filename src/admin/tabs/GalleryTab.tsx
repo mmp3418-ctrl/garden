@@ -342,54 +342,93 @@ const GalleryTab: FC<Props> = ({ dict, onToast, onChanged }) => {
     )
   }
 
+  const openFilePicker = (): void => {
+    if (uploading) return
+    const input = inputRef.current
+    if (!input) {
+      const message = 'File input is not available. Refresh the page and try again.'
+      setPageError(message)
+      onToast({ type: 'error', message })
+      return
+    }
+    // Reset value first so selecting the same file again still fires onChange
+    input.value = ''
+    input.click()
+  }
+
   return (
     <div className="space-y-5">
       <div
+        role="button"
+        tabIndex={0}
+        onClick={openFilePicker}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            openFilePicker()
+          }
+        }}
         onDragOver={(e) => {
           e.preventDefault()
+          e.stopPropagation()
           if (!uploading) setDragging(true)
         }}
-        onDragLeave={() => setDragging(false)}
+        onDragEnter={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          if (!uploading) setDragging(true)
+        }}
+        onDragLeave={(e) => {
+          e.preventDefault()
+          setDragging(false)
+        }}
         onDrop={handleDrop}
-        className={`glass flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${
+        className={`glass relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${
           dragging ? 'border-sky bg-sky/10' : 'border-[var(--glass-border)]'
-        } ${uploading ? 'opacity-90' : ''}`}
+        } ${uploading ? 'pointer-events-none opacity-90' : 'cursor-pointer'}`}
       >
+        {/* Native file input overlay — most reliable on mobile Safari/Chrome */}
+        <input
+          ref={inputRef}
+          id="gallery-upload-input"
+          type="file"
+          accept="image/*"
+          multiple
+          className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
+          disabled={uploading}
+          onChange={handleUpload}
+        />
+
         {uploading ? (
-          <Loader2 className="animate-spin text-sky" size={28} />
+          <Loader2 className="relative z-10 animate-spin text-sky" size={28} />
         ) : (
-          <UploadCloud className="text-sky" size={28} />
+          <UploadCloud className="relative z-10 text-sky" size={28} />
         )}
-        <p className="text-sm text-[var(--text-secondary)]">
+        <p className="relative z-10 text-sm text-[var(--text-secondary)]">
           {uploading
             ? `${dict.uploading}${uploadProgress ? ` (${uploadProgress})` : ''}`
             : dict.dropHint}
         </p>
-        <button
-          type="button"
-          disabled={uploading}
-          onClick={() => inputRef.current?.click()}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-70"
+        <label
+          htmlFor="gallery-upload-input"
+          onClick={(event) => {
+            // Keep label click from bubbling; input overlay still receives the gesture
+            event.stopPropagation()
+          }}
+          className={`relative z-30 inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold ${
+            uploading ? 'pointer-events-none opacity-70' : 'cursor-pointer'
+          }`}
         >
           {uploading ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
           {uploading ? dict.uploading : dict.upload}
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.svg"
-          multiple
-          className="hidden"
-          disabled={uploading}
-          onChange={handleUpload}
-        />
+        </label>
       </div>
 
       <UploadErrorAlert message={pageError} onDismiss={() => setPageError(null)} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-[var(--text-secondary)]">
-          {items.length} {dict.tabs.gallery}
+          {items.length} {dict.stats.gallery}
           {selected.size > 0 ? ` · ${selected.size} ${dict.selected}` : ''}
         </p>
         <div className="flex flex-wrap gap-2">
