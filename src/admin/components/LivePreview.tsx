@@ -48,15 +48,15 @@ const LivePreview: FC<LivePreviewProps> = ({
   const isAr = previewLang === 'ar'
   const pick = (ar: string, en: string): string => (isAr ? ar : en) || (isAr ? en : ar)
 
-  const heroTitle = pick(content.hero_title_ar, content.hero_title_en)
-  const heroSubtitle = pick(content.hero_subtitle_ar, content.hero_subtitle_en)
+  const bannerTitle = pick(content.hero_title_ar, content.hero_title_en)
+  const bannerSubtitle = pick(content.hero_subtitle_ar, content.hero_subtitle_en)
   const aboutTitle = pick(content.about_title_ar, content.about_title_en)
   const aboutText = pick(content.about_text_ar, content.about_text_en)
 
   return (
     <div className="glass sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-2xl p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-sky">{dict.livePreview}</h3>
+        <h3 className="text-sm font-bold text-sky">{dict.sectionBanner}</h3>
         <div className="flex gap-1 rounded-xl border border-[var(--glass-border)] p-1">
           <button
             type="button"
@@ -65,7 +65,7 @@ const LivePreview: FC<LivePreviewProps> = ({
               isAr ? 'nav-active' : 'text-[var(--text-muted)]'
             }`}
           >
-            {dict.previewLangAr}
+            عربي
           </button>
           <button
             type="button"
@@ -74,7 +74,7 @@ const LivePreview: FC<LivePreviewProps> = ({
               !isAr ? 'nav-active' : 'text-[var(--text-muted)]'
             }`}
           >
-            {dict.previewLangEn}
+            English
           </button>
         </div>
       </div>
@@ -94,9 +94,9 @@ const LivePreview: FC<LivePreviewProps> = ({
               {BRAND_NAME}
             </p>
             <h4 className="text-base font-extrabold leading-snug text-white sm:text-lg">
-              {heroTitle || '—'}
+              {bannerTitle || '—'}
             </h4>
-            <p className="text-xs leading-6 text-white/80">{heroSubtitle || '—'}</p>
+            <p className="text-xs leading-6 text-white/80">{bannerSubtitle || '—'}</p>
           </div>
         </div>
 

@@ -160,7 +160,7 @@ const InboxSecurityTab: FC<Props> = ({ dict, onToast, onChanged }) => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="flex items-center gap-2 text-base font-bold">
             <Mail size={18} className="text-cyan" />
-            الوارد / Inbox
+            {dict.inboxSection}
           </h3>
           <div className="flex flex-wrap gap-2">
             <button

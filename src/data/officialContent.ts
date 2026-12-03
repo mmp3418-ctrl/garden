@@ -12,10 +12,16 @@ export const OFFICIAL_TEXT = {
     'The complex benefits from approximately four entrances, paved internal roads, and street lighting throughout the property. Parking spaces accommodating around 16 cars are also available.',
   about_title_ar: 'نبذة عن المجمع',
   about_title_en: 'About the Complex',
+  about_subtitle_ar: 'مجمع سكني متكامل في طرابلس',
+  about_subtitle_en: 'An integrated residential complex in Tripoli',
   about_text_ar:
     'يوفر مجمع Garden City LLC. مجموعة واسعة من المرافق والخدمات المصممة للراحة والاستجمام والعمل.',
   about_text_en:
     'Garden City LLC. offers a wide range of facilities and amenities designed for comfort, leisure, and business.',
+  vision_ar: 'أن نكون الوجهة السكنية والضيافية المفضلة في ليبيا.',
+  vision_en: 'To be Libya’s preferred residential and hospitality destination.',
+  mission_ar: 'تقديم تجربة إقامة متكاملة بخدمات عالية الجودة لضيوفنا وسكاننا.',
+  mission_en: 'Deliver a complete stay experience with high-quality services for guests and residents.',
 } as const
 
 export type OfficialTextKey = keyof typeof OFFICIAL_TEXT
@@ -31,8 +37,15 @@ export const officialSettingsDefaults: SiteSettings = {
   hero_bg_url: null,
   about_title_ar: OFFICIAL_TEXT.about_title_ar,
   about_title_en: OFFICIAL_TEXT.about_title_en,
+  about_subtitle_ar: OFFICIAL_TEXT.about_subtitle_ar,
+  about_subtitle_en: OFFICIAL_TEXT.about_subtitle_en,
   about_text_ar: OFFICIAL_TEXT.about_text_ar,
   about_text_en: OFFICIAL_TEXT.about_text_en,
+  about_image_url: null,
+  vision_ar: OFFICIAL_TEXT.vision_ar,
+  vision_en: OFFICIAL_TEXT.vision_en,
+  mission_ar: OFFICIAL_TEXT.mission_ar,
+  mission_en: OFFICIAL_TEXT.mission_en,
   updated_at: new Date().toISOString(),
 }
 

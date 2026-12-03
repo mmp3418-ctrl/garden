@@ -21,7 +21,7 @@ async function fetchSiteData(): Promise<SiteData> {
     supabase
       .from('site_settings')
       .select(
-        'id, site_name, logo_url, hero_title_ar, hero_title_en, hero_subtitle_ar, hero_subtitle_en, hero_bg_url, about_title_ar, about_title_en, about_text_ar, about_text_en, updated_at',
+        'id, site_name, logo_url, hero_title_ar, hero_title_en, hero_subtitle_ar, hero_subtitle_en, hero_bg_url, about_title_ar, about_title_en, about_subtitle_ar, about_subtitle_en, about_text_ar, about_text_en, about_image_url, vision_ar, vision_en, mission_ar, mission_en, updated_at',
       )
       .order('updated_at', { ascending: false })
       .limit(1)

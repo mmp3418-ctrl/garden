@@ -1,12 +1,14 @@
 import {
+  BedDouble,
   Briefcase,
+  Building2,
+  Home,
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
-  MapPin,
   MessageSquare,
-  Settings2,
   Sparkles,
+  UtensilsCrossed,
 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FC } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -23,22 +25,34 @@ import AdminLogin from './AdminLogin'
 import AdminToast, { type ToastState } from './components/AdminToast'
 import StatsCards from './components/StatsCards'
 import { getAdminDict } from './i18n'
-import ContactTab from './tabs/ContactTab'
+import AboutTab from './tabs/AboutTab'
+import AccommodationsTab from './tabs/AccommodationsTab'
+import ContactInboxTab from './tabs/ContactInboxTab'
+import DiningTab from './tabs/DiningTab'
 import FacilitiesTab from './tabs/FacilitiesTab'
 import GalleryTab from './tabs/GalleryTab'
-import InboxSecurityTab from './tabs/InboxSecurityTab'
+import HomeBrandingTab from './tabs/HomeBrandingTab'
 import ServicesTab from './tabs/ServicesTab'
-import SiteSettingsTab from './tabs/SiteSettingsTab'
 
-type TabId = 'site' | 'facilities' | 'services' | 'gallery' | 'contact' | 'inbox'
+type TabId =
+  | 'home'
+  | 'about'
+  | 'accommodation'
+  | 'facilities'
+  | 'services'
+  | 'dining'
+  | 'gallery'
+  | 'contact'
 
-const tabs: Array<{ id: TabId; icon: typeof Settings2 }> = [
-  { id: 'site', icon: Settings2 },
+const tabs: Array<{ id: TabId; icon: typeof Home }> = [
+  { id: 'home', icon: Home },
+  { id: 'about', icon: Building2 },
+  { id: 'accommodation', icon: BedDouble },
   { id: 'facilities', icon: Sparkles },
   { id: 'services', icon: Briefcase },
+  { id: 'dining', icon: UtensilsCrossed },
   { id: 'gallery', icon: ImageIcon },
-  { id: 'contact', icon: MapPin },
-  { id: 'inbox', icon: MessageSquare },
+  { id: 'contact', icon: MessageSquare },
 ]
 
 const AdminDashboard: FC = () => {
@@ -46,7 +60,7 @@ const AdminDashboard: FC = () => {
   const dict = getAdminDict(language)
   const { session, loading, signOut } = useAuth()
   const navigate = useNavigate()
-  const [activeTab, setActiveTab] = useState<TabId>('site')
+  const [activeTab, setActiveTab] = useState<TabId>('home')
   const [toast, setToast] = useState<ToastState>(null)
   const [facilities, setFacilities] = useState(0)
   const [servicesCount, setServicesCount] = useState(0)
@@ -247,8 +261,18 @@ const AdminDashboard: FC = () => {
               language={language}
             />
 
-            {activeTab === 'site' ? (
-              <SiteSettingsTab dict={dict} onToast={setToast} onSaved={() => void refreshStats()} />
+            {activeTab === 'home' ? (
+              <HomeBrandingTab dict={dict} onToast={setToast} onSaved={() => void refreshStats()} />
+            ) : null}
+            {activeTab === 'about' ? (
+              <AboutTab dict={dict} onToast={setToast} onSaved={() => void refreshStats()} />
+            ) : null}
+            {activeTab === 'accommodation' ? (
+              <AccommodationsTab
+                dict={dict}
+                onToast={setToast}
+                onChanged={() => void refreshStats()}
+              />
             ) : null}
             {activeTab === 'facilities' ? (
               <FacilitiesTab dict={dict} onToast={setToast} onChanged={() => void refreshStats()} />
@@ -256,14 +280,14 @@ const AdminDashboard: FC = () => {
             {activeTab === 'services' ? (
               <ServicesTab dict={dict} onToast={setToast} onChanged={() => void refreshStats()} />
             ) : null}
+            {activeTab === 'dining' ? (
+              <DiningTab dict={dict} onToast={setToast} onChanged={() => void refreshStats()} />
+            ) : null}
             {activeTab === 'gallery' ? (
               <GalleryTab dict={dict} onToast={setToast} onChanged={() => void refreshStats()} />
             ) : null}
             {activeTab === 'contact' ? (
-              <ContactTab dict={dict} onToast={setToast} onSaved={() => void refreshStats()} />
-            ) : null}
-            {activeTab === 'inbox' ? (
-              <InboxSecurityTab
+              <ContactInboxTab
                 dict={dict}
                 onToast={setToast}
                 onChanged={() => void refreshStats()}

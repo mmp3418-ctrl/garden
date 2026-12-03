@@ -296,7 +296,7 @@ const FacilitiesTab: FC<Props> = ({ dict, onToast, onChanged }) => {
                     <p
                       className={`mt-1 text-xs font-semibold ${active ? 'text-sky' : 'text-red-300'}`}
                     >
-                      {active ? 'Active' : 'Inactive'}
+                      {active ? dict.active : dict.inactive}
                     </p>
                   </div>
                 </div>

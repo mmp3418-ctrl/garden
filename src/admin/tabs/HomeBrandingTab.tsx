@@ -42,10 +42,6 @@ type FormState = {
   hero_subtitle_ar: string
   hero_subtitle_en: string
   hero_bg_url: string
-  about_title_ar: string
-  about_title_en: string
-  about_text_ar: string
-  about_text_en: string
 }
 
 type TextFieldKey = Exclude<keyof FormState, 'logo_url' | 'hero_bg_url'>
@@ -59,10 +55,6 @@ function toForm(settings: SiteSettings): FormState {
     hero_subtitle_ar: settings.hero_subtitle_ar ?? '',
     hero_subtitle_en: settings.hero_subtitle_en ?? '',
     hero_bg_url: settings.hero_bg_url ?? '',
-    about_title_ar: settings.about_title_ar ?? '',
-    about_title_en: settings.about_title_en ?? '',
-    about_text_ar: settings.about_text_ar ?? '',
-    about_text_en: settings.about_text_en ?? '',
   }
 }
 
@@ -137,16 +129,16 @@ function BilingualField({
   )
 }
 
-const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
+const HomeBrandingTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   const [rowId, setRowId] = useState<string | number>('')
   const [form, setForm] = useState<FormState>(toForm(mapDbSiteSettings(null)))
   const [baseline, setBaseline] = useState<FormState>(toForm(mapDbSiteSettings(null)))
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [heroUploading, setHeroUploading] = useState(false)
+  const [bannerUploading, setBannerUploading] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
-  const heroInputRef = useRef<HTMLInputElement>(null)
+  const bannerInputRef = useRef<HTMLInputElement>(null)
 
   const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(baseline), [form, baseline])
 
@@ -155,7 +147,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
     const settingsRes = await supabase
       .from('site_settings')
       .select(
-        'id, site_name, logo_url, hero_title_ar, hero_title_en, hero_subtitle_ar, hero_subtitle_en, hero_bg_url, about_title_ar, about_title_en, about_text_ar, about_text_en, updated_at',
+        'id, site_name, logo_url, hero_title_ar, hero_title_en, hero_subtitle_ar, hero_subtitle_en, hero_bg_url, updated_at',
       )
       .order('updated_at', { ascending: false })
       .limit(1)
@@ -191,34 +183,28 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
     onToast({ type: 'success', message: dict.restored })
   }
 
-  const persistHeroUrl = async (url: string | null): Promise<string | null> => {
+  const persistBannerUrl = async (url: string | null): Promise<string | null> => {
     if (!rowId && rowId !== 0) {
       throw new Error(formatUploadError('database', 'Could not load site settings'))
     }
-    const stamp = new Date().toISOString()
-    const payload = { hero_bg_url: url, updated_at: stamp }
-
-    const { data: updated, error: updateError } = await supabase
+    const { data: updated, error } = await supabase
       .from('site_settings')
-      .update(payload)
+      .update({ hero_bg_url: url, updated_at: new Date().toISOString() })
       .eq('id', rowId)
       .select('hero_bg_url')
       .maybeSingle()
 
-    if (updateError) {
-      throw new Error(formatUploadError('database', updateError.message))
-    }
-
+    if (error) throw new Error(formatUploadError('database', error.message))
     return (updated as { hero_bg_url?: string | null } | null)?.hero_bg_url?.trim() || null
   }
 
-  const uploadHero = async (file: File): Promise<void> => {
-    setHeroUploading(true)
+  const uploadBanner = async (file: File): Promise<void> => {
+    setBannerUploading(true)
     setPageError(null)
     try {
       const previous = form.hero_bg_url
-      const { publicUrl } = await uploadImageToSupabase(file, 'hero')
-      const stored = await persistHeroUrl(publicUrl)
+      const { publicUrl } = await uploadImageToSupabase(file, 'banner')
+      const stored = await persistBannerUrl(publicUrl)
       if (!stored || !stored.startsWith('https://')) {
         throw new Error(
           formatUploadError('database', 'Main banner image was not saved. Please try again.'),
@@ -240,32 +226,32 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
       setPageError(message)
       onToast({ type: 'error', message })
     } finally {
-      setHeroUploading(false)
-      resetFileInput(heroInputRef.current)
+      setBannerUploading(false)
+      resetFileInput(bannerInputRef.current)
     }
   }
 
   const handleUpload = (event: ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0]
     resetFileInput(event.currentTarget)
-    if (file) void uploadHero(file)
+    if (file) void uploadBanner(file)
   }
 
   const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
     event.preventDefault()
     setDragging(false)
-    if (heroUploading) return
+    if (bannerUploading) return
     const file = event.dataTransfer.files?.[0]
-    if (file) void uploadHero(file)
+    if (file) void uploadBanner(file)
   }
 
-  const handleRemoveHero = async (): Promise<void> => {
+  const handleRemoveBanner = async (): Promise<void> => {
     if (!form.hero_bg_url) return
-    setHeroUploading(true)
+    setBannerUploading(true)
     setPageError(null)
     try {
       const previous = form.hero_bg_url
-      await persistHeroUrl(null)
+      await persistBannerUrl(null)
       setForm((prev) => ({ ...prev, hero_bg_url: '' }))
       setBaseline((prev) => ({ ...prev, hero_bg_url: '' }))
       try {
@@ -280,7 +266,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
       setPageError(message)
       onToast({ type: 'error', message })
     } finally {
-      setHeroUploading(false)
+      setBannerUploading(false)
     }
   }
 
@@ -300,10 +286,6 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
         hero_subtitle_ar: form.hero_subtitle_ar.trim() || null,
         hero_subtitle_en: form.hero_subtitle_en.trim() || null,
         hero_bg_url: form.hero_bg_url.trim() || null,
-        about_title_ar: form.about_title_ar.trim() || null,
-        about_title_en: form.about_title_en.trim() || null,
-        about_text_ar: form.about_text_ar.trim() || null,
-        about_text_en: form.about_text_en.trim() || null,
         updated_at: new Date().toISOString(),
       }
 
@@ -382,19 +364,19 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
           onSaved={onSaved}
         />
 
-        <SectionCard title={dict.sectionHero}>
+        <SectionCard title={dict.sectionBanner}>
           <div className="mb-2 grid gap-4 lg:grid-cols-2">
             <div className="overflow-hidden rounded-xl border border-[var(--glass-border)] bg-[var(--bg-deep)]">
               {form.hero_bg_url ? (
                 <SafeImage
                   src={withCacheBust(form.hero_bg_url)}
-                  alt={dict.heroPreview}
+                  alt={dict.bannerPreview}
                   className="aspect-[16/9] w-full object-cover"
                   fallbackClassName="aspect-[16/9] w-full"
                 />
               ) : (
                 <div className="flex aspect-[16/9] items-center justify-center text-sm text-[var(--text-muted)]">
-                  {dict.heroImage}
+                  {dict.bannerImage}
                 </div>
               )}
             </div>
@@ -410,24 +392,24 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
               }`}
             >
               <input
-                ref={heroInputRef}
-                id="hero-upload-input"
+                ref={bannerInputRef}
+                id="banner-upload-input"
                 type="file"
                 accept="image/*"
                 className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
-                disabled={heroUploading}
+                disabled={bannerUploading}
                 onChange={handleUpload}
               />
               <UploadCloud className="relative z-10 text-cyan" size={24} />
               <p className="relative z-10 text-sm text-[var(--text-secondary)]">{dict.dropHint}</p>
               <label
-                htmlFor="hero-upload-input"
+                htmlFor="banner-upload-input"
                 className={`relative z-30 inline-flex min-h-[44px] items-center gap-2 rounded-xl btn-primary px-4 text-sm font-bold ${
-                  heroUploading ? 'pointer-events-none opacity-70' : 'cursor-pointer'
+                  bannerUploading ? 'pointer-events-none opacity-70' : 'cursor-pointer'
                 }`}
               >
                 <ImagePlus size={15} />
-                {heroUploading ? dict.uploading : dict.upload}
+                {bannerUploading ? dict.uploading : dict.upload}
               </label>
               {form.hero_bg_url ? (
                 <button
@@ -435,7 +417,7 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
                   onClick={(e) => {
                     e.preventDefault()
                     e.stopPropagation()
-                    void handleRemoveHero()
+                    void handleRemoveBanner()
                   }}
                   className="relative z-30 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-400/30 bg-red-500/10 px-3 text-sm font-semibold text-red-400"
                 >
@@ -468,30 +450,6 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
             />
           </div>
         </SectionCard>
-
-        <SectionCard title={dict.sectionOverview}>
-          <div className="space-y-4">
-            <BilingualField
-              dict={dict}
-              label="عنوان النبذة / About Title"
-              valueAr={form.about_title_ar}
-              valueEn={form.about_title_en}
-              onChangeAr={(v) => setField('about_title_ar', v)}
-              onChangeEn={(v) => setField('about_title_en', v)}
-              onRestore={() => restorePair('about_title_ar', 'about_title_en')}
-            />
-            <BilingualField
-              dict={dict}
-              label="نص النبذة / About Text"
-              valueAr={form.about_text_ar}
-              valueEn={form.about_text_en}
-              onChangeAr={(v) => setField('about_text_ar', v)}
-              onChangeEn={(v) => setField('about_text_en', v)}
-              onRestore={() => restorePair('about_text_ar', 'about_text_en')}
-              rows={5}
-            />
-          </div>
-        </SectionCard>
       </div>
 
       <div
@@ -511,4 +469,4 @@ const SiteSettingsTab: FC<Props> = ({ dict, onToast, onSaved }) => {
   )
 }
 
-export default SiteSettingsTab
+export default HomeBrandingTab

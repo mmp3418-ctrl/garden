@@ -14,12 +14,14 @@ export interface AdminDictionary {
   invalidCredentials: string
   dashboard: string
   tabs: {
-    site: string
+    home: string
+    about: string
+    accommodation: string
     facilities: string
     services: string
+    dining: string
     gallery: string
     contact: string
-    inbox: string
   }
   stats: {
     facilities: string
@@ -50,8 +52,11 @@ export interface AdminDictionary {
   noGallery: string
   noFacilities: string
   noServices: string
-  heroPreview: string
-  heroImage: string
+  noAccommodations: string
+  noDining: string
+  bannerPreview: string
+  bannerImage: string
+  aboutImage: string
   bilingualHint: string
   dropHint: string
   filterAll: string
@@ -64,34 +69,26 @@ export interface AdminDictionary {
   updateCredentials: string
   credentialsUpdated: string
   passwordMismatch: string
-  mapPreview: string
-  livePreview: string
-  hidePreview: string
-  showPreview: string
   unsaved: string
   restoreDefault: string
   restored: string
   seedFacilities: string
   seeded: string
-  inlineEdit: string
-  openEditor: string
   searchMessages: string
   selected: string
   bulkDelete: string
-  previewLangAr: string
-  previewLangEn: string
-  sectionHero: string
+  sectionBanner: string
   sectionOverview: string
-  sectionFacilities: string
   chars: string
-  dragHandle: string
   websiteLogo: string
   logoHint: string
   removeLogo: string
-  logoDarkPreview: string
-  logoLightPreview: string
   logoUploading: string
   iconPicker: string
+  contactsSection: string
+  inboxSection: string
+  active: string
+  inactive: string
 }
 
 const ar: AdminDictionary = {
@@ -108,12 +105,14 @@ const ar: AdminDictionary = {
   invalidCredentials: 'اسم المستخدم أو كلمة المرور غير صحيحة',
   dashboard: 'لوحة التحكم',
   tabs: {
-    site: 'التعريف والخلفية',
-    facilities: 'المرافق الترفيهية',
-    services: 'الخدمات',
+    home: 'الرئيسية والهوية',
+    about: 'من نحن',
+    accommodation: 'الإقامة',
+    facilities: 'المرافق والخدمات المساندة',
+    services: 'خدماتنا',
+    dining: 'المطاعم والضيافة',
     gallery: 'معرض الصور',
-    contact: 'وسائل التواصل',
-    inbox: 'الوارد والأمان',
+    contact: 'التواصل والرسائل الواردة',
   },
   stats: {
     facilities: 'المرافق',
@@ -144,8 +143,11 @@ const ar: AdminDictionary = {
   noGallery: 'لا توجد صور في المعرض',
   noFacilities: 'لا توجد مرافق بعد — أضف مرفقاً أو عبّئ الافتراضيات',
   noServices: 'لا توجد خدمات بعد — أضف خدمة جديدة',
-  heroPreview: 'معاينة الواجهة الرئيسية',
-  heroImage: 'صورة الواجهة الرئيسية',
+  noAccommodations: 'لا توجد وحدات إقامة بعد — أضف وحدة جديدة',
+  noDining: 'لا توجد مطاعم بعد — أضف مطعماً أو مقهى',
+  bannerPreview: 'معاينة الواجهة الرئيسية',
+  bannerImage: 'صورة الواجهة الرئيسية',
+  aboutImage: 'صورة صفحة من نحن',
   bilingualHint: 'عربي / English',
   dropHint: 'اسحب الصور وأفلتها هنا، أو اختر صوراً للرفع',
   filterAll: 'الكل',
@@ -158,34 +160,26 @@ const ar: AdminDictionary = {
   updateCredentials: 'تحديث بيانات الدخول',
   credentialsUpdated: 'تم تحديث بيانات الدخول بنجاح',
   passwordMismatch: 'كلمتا المرور غير متطابقتين',
-  mapPreview: 'معاينة الخريطة',
-  livePreview: 'معاينة حية',
-  hidePreview: 'إخفاء المعاينة',
-  showPreview: 'إظهار المعاينة',
   unsaved: 'تغييرات غير محفوظة',
   restoreDefault: 'استعادة النص الافتراضي',
   restored: 'تمت استعادة النص الافتراضي',
   seedFacilities: 'تعبئة كتالوج المرافق',
   seeded: 'تمت تعبئة كتالوج المرافق',
-  inlineEdit: 'تعديل سريع',
-  openEditor: 'فتح المحرر',
   searchMessages: 'بحث في الرسائل...',
   selected: 'محدد',
   bulkDelete: 'حذف المحدد',
-  previewLangAr: 'عربي',
-  previewLangEn: 'English',
-  sectionHero: 'الواجهة الرئيسية',
+  sectionBanner: 'الواجهة الرئيسية',
   sectionOverview: 'نبذة عن المجمع',
-  sectionFacilities: 'المرافق الترفيهية',
   chars: 'حرف',
-  dragHandle: 'سحب لإعادة الترتيب',
   websiteLogo: 'شعار الموقع',
   logoHint: 'اختر صورة الشعار لرفعها مباشرة',
   removeLogo: 'حذف',
-  logoDarkPreview: 'معاينة داكنة',
-  logoLightPreview: 'معاينة فاتحة',
   logoUploading: 'جارٍ رفع الشعار...',
   iconPicker: 'اختيار الأيقونة',
+  contactsSection: 'وسائل التواصل',
+  inboxSection: 'الرسائل الواردة',
+  active: 'نشط',
+  inactive: 'غير نشط',
 }
 
 const en: AdminDictionary = {
@@ -202,12 +196,14 @@ const en: AdminDictionary = {
   invalidCredentials: 'Invalid username or password',
   dashboard: 'Admin Dashboard',
   tabs: {
-    site: 'About & Background',
-    facilities: 'Facilities',
-    services: 'Services',
-    gallery: 'Photo Gallery',
-    contact: 'Contact Channels',
-    inbox: 'Inbox & Security',
+    home: 'Home & Branding',
+    about: 'About Us',
+    accommodation: 'Accommodation',
+    facilities: 'Facilities & Amenities',
+    services: 'Our Services',
+    dining: 'Dining',
+    gallery: 'Gallery',
+    contact: 'Contact & Inbox',
   },
   stats: {
     facilities: 'Facilities',
@@ -222,7 +218,7 @@ const en: AdminDictionary = {
   saved: 'Saved successfully',
   error: 'Something went wrong. Try again.',
   loading: 'Loading...',
-  upload: 'Upload Images',
+  upload: 'Upload Image',
   uploading: 'Uploading...',
   remove: 'Remove',
   add: 'Add',
@@ -238,8 +234,11 @@ const en: AdminDictionary = {
   noGallery: 'No gallery photos yet',
   noFacilities: 'No facilities yet — add one or seed defaults',
   noServices: 'No services yet — add a new service',
-  heroPreview: 'Main banner preview',
-  heroImage: 'Main Banner Image',
+  noAccommodations: 'No accommodations yet — add a unit',
+  noDining: 'No dining venues yet — add a restaurant or café',
+  bannerPreview: 'Main banner preview',
+  bannerImage: 'Main Banner Image',
+  aboutImage: 'About page image',
   bilingualHint: 'Arabic / English',
   dropHint: 'Drag & drop images here, or choose images to upload',
   filterAll: 'Select all',
@@ -252,34 +251,26 @@ const en: AdminDictionary = {
   updateCredentials: 'Update Credentials',
   credentialsUpdated: 'Credentials updated successfully',
   passwordMismatch: 'Passwords do not match',
-  mapPreview: 'Map preview',
-  livePreview: 'Live Preview',
-  hidePreview: 'Hide Preview',
-  showPreview: 'Show Preview',
   unsaved: 'Unsaved Changes',
   restoreDefault: 'Restore Official Default Text',
   restored: 'Official default text restored',
   seedFacilities: 'Seed Facilities Catalog',
   seeded: 'Facilities catalog seeded',
-  inlineEdit: 'Quick edit',
-  openEditor: 'Open editor',
   searchMessages: 'Search messages...',
   selected: 'selected',
   bulkDelete: 'Delete selected',
-  previewLangAr: 'Arabic',
-  previewLangEn: 'English',
-  sectionHero: 'Main Banner',
+  sectionBanner: 'Main Banner',
   sectionOverview: 'About the Complex',
-  sectionFacilities: 'Recreational Facilities',
   chars: 'chars',
-  dragHandle: 'Drag to reorder',
   websiteLogo: 'Website Logo',
   logoHint: 'Choose a logo image to upload',
   removeLogo: 'Remove',
-  logoDarkPreview: 'Dark preview',
-  logoLightPreview: 'Light preview',
   logoUploading: 'Uploading logo...',
   iconPicker: 'Choose icon',
+  contactsSection: 'Contact Channels',
+  inboxSection: 'Inbox',
+  active: 'Active',
+  inactive: 'Inactive',
 }
 
 export function getAdminDict(language: Language): AdminDictionary {
